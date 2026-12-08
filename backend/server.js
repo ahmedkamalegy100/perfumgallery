@@ -7,10 +7,12 @@ require('dotenv').config();
 const app = express();
 
 // =====================================================
-// CORS CONFIGURATION - FIXED FOR VITE
+// CORS CONFIGURATION - FIXED FOR VITE & PRODUCTION
 // =====================================================
 const corsOptions = {
   origin: [
+    'https://perfumgallery.com',
+    'https://www.perfumgallery.com',
     'http://localhost:3000',  // React default
     'http://localhost:5173',  // Vite default (YOUR FRONTEND)
     'http://localhost:5174',  // Vite alternative port

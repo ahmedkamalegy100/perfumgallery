@@ -2,11 +2,22 @@
 import { useState, useEffect } from 'react';
 import { getAllProducts, getProductsByCategory, getProduct, getOrders, getOrder } from '../services/api';
 
-// Images stored as http://localhost:5000/assets/... actually live in the frontend's
-// public folder, so strip the backend host and let the frontend serve them.
-// /uploads/... URLs are not touched (those really are served by the backend).
-const fixAsset = (url) =>
-  url ? url.replace(/^https?:\/\/localhost:5000(?=\/assets\/)/, '') : url;
+// Images stored as <apiOrigin>/assets/... or http://localhost:5000/assets/...
+// actually live in the frontend's public folder, so strip the backend host and
+// let the frontend serve them. /uploads/... URLs are kept pointing to the backend.
+const apiOrigin = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const escapedApiOrigin = apiOrigin
+  ? apiOrigin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  : null;
+
+const fixAsset = (url) => {
+  if (!url) return url;
+  let updated = url.replace(/^https?:\/\/localhost:5000(?=\/assets\/)/, '');
+  if (escapedApiOrigin) {
+    updated = updated.replace(new RegExp(`^${escapedApiOrigin}(?=/assets/)`), '');
+  }
+  return updated;
+};
 
 // ✅ Normalize a single product — code is the single source of truth
 const normalizeProduct = (p) => {
