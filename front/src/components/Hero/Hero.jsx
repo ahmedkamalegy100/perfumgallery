@@ -1,5 +1,5 @@
 import React from "react";
-import heroVideo from "../../assets/videos/professional-watches-new-air-king-2022-video.mp4";
+import heroVideo from "../../assets/videos/hero-banner.mp4";
 
 const Hero = () => {
   return (
