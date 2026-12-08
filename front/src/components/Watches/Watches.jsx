@@ -1,0 +1,271 @@
+// src/components/Watches/Watches.jsx
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { useProductsByCategory } from "../../hooks/useProducts";
+import { useBrands } from "../../hooks/useBrands";
+
+// FOR EGP price formatting//
+import { formatPrice } from "../../utils/formatPrice";
+
+
+//FOR EGP price formatting//
+
+
+
+const Watches = ({ title = "Watch Collection", gender = "women" }) => {
+  const [activeIndex, setActiveIndex] = useState(null);
+  const [activeBrand, setActiveBrand] = useState(null);
+  const { products: watchesData, loading, error } = useProductsByCategory("watches", { gender });
+  const uniqueWatchBrands = useBrands(watchesData);
+
+  // ── Loading state ────────────────────────────────────────
+  if (loading) {
+    return (
+      <section className="watches-section">
+        <div className="watches-container watches-state">
+          <h2 className="watches-state-title">{title}</h2>
+          <div className="watches-spinner-wrap">
+            <div className="watches-spinner-ring watches-spinner-ring--outer"></div>
+            <div className="watches-spinner-ring watches-spinner-ring--mid"></div>
+            <div className="watches-spinner-ring watches-spinner-ring--inner"></div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  // ── Error state ──────────────────────────────────────────
+  if (error) {
+    return (
+      <section className="watches-section">
+        <div className="watches-container watches-state">
+          <h2 className="watches-state-title">{title}</h2>
+          <p className="watches-state-msg" style={{ color: "#dc2626" }}>
+            Error loading watches: {error}
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  // ── Empty state ──────────────────────────────────────────
+  if (!watchesData || watchesData.length === 0) {
+    return (
+      <section className="watches-section">
+        <div className="watches-container watches-state">
+          <h2 className="watches-state-title">{title}</h2>
+          <p className="watches-state-msg">No watches available</p>
+        </div>
+      </section>
+    );
+  }
+
+  // ── Success state ────────────────────────────────────────
+  return (
+    <section className="watches-section">
+
+      {/* Background blobs */}
+      <div className="watches-blobs">
+        <div className="watches-blob watches-blob--tl"></div>
+        <div className="watches-blob watches-blob--tr"></div>
+        <div className="watches-blob watches-blob--bl"></div>
+      </div>
+
+      <div className="watches-container">
+
+        {/* ── Header ────────────────────────────────────────── */}
+        <div className="watches-header" data-aos="fade-down">
+          <div className="watches-header__inner">
+            <div className="watches-header__icon"></div>
+            <p className="watches-header__eyebrow">Timeless Elegance</p>
+            <h2 className="watches-header__title">
+              <span className="watches-header__title-gradient">{title}</span>
+            </h2>
+            <div className="watches-header__divider">
+              <div className="watches-header__divider-line watches-header__divider-line--left"></div>
+              <div className="watches-header__divider-dot watches-header__divider-dot--ping"></div>
+              <div className="watches-header__divider-dot"></div>
+              <div className="watches-header__divider-line watches-header__divider-line--right"></div>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Product Grid ───────────────────────────────────── */}
+        <div className="watches-grid">
+          {watchesData.slice(0, 8).map((watch, index) => {
+            const routeName = watch.brand?.toLowerCase().replace(/\s+/g, "-") || "unknown";
+            const isActive = activeIndex === index;
+
+            return (
+              <div
+                key={watch.code ?? index}
+                data-aos="zoom-in"
+                data-aos-delay={index * 80}
+                onMouseEnter={() => setActiveIndex(index)}
+                onMouseLeave={() => setActiveIndex(null)}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  setActiveIndex(activeIndex === index ? null : index);
+                }}
+                className="group"
+              >
+                <div className={`watches-card${isActive ? ' watches-card--active' : ''}`}>
+                  <div className="watches-card__top-bar"></div>
+
+                  {/* Image */}
+                  <div className="watches-card__img-wrap">
+                    {/* Image inner wrapper — scales + rotates on active */}
+                    <div className={`watches-card__img-inner${isActive ? ' watches-card__img-inner--active' : ''}`}>
+                      <img
+                        src={watch.image_front}
+                        alt={`${watch.brand ?? ""} ${watch.name ?? "Watch"}`}
+                        className="watches-card__img"
+                        loading={index < 9 ? "eager" : "lazy"}
+                        decoding="async"
+                      />
+                    </div>
+
+                    {/* Dynamic overlay */}
+                    <div className={`watches-card__overlay${isActive ? ' watches-card__overlay--active' : ''}`}></div>
+
+                    {/* Brand badge */}
+                    {watch.brand && (
+                      <div className={`watches-card__badge${isActive ? ' watches-card__badge--active' : ''}`}>
+                        <span className="watches-card__badge-text">{watch.brand}</span>
+                      </div>
+                    )}
+
+                    {/* Arrow button — fades in on active */}
+                    <div className={`watches-card__arrow-wrap${isActive ? ' watches-card__arrow-wrap--active' : ''}`}>
+                      <Link
+                        to={`/${gender}/watches/${routeName}`}
+                        className="watches-card__arrow"
+                        aria-label={`View ${watch.brand} collection`}
+                      >
+                        <svg
+                          className="watches-card__arrow-icon"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2.5}
+                            d="M14 5l7 7m0 0l-7 7m7-7H3"
+                          />
+                        </svg>
+                      </Link>
+                    </div>
+
+                    <div className="watches-card__bottom-fade"></div>
+
+                    {/* Price */}
+                    {watch.price != null && (
+                      <div className="watches-card__price-wrap">
+                        <div className="watches-card__price-pill">
+                          <p className="watches-card__price">
+                            {formatPrice(watch.price)}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Stock */}
+                    {watch.stock !== undefined && watch.stock !== null && (
+                      <div
+                        className={`watches-card__stock${
+                          watch.stock > 0
+                            ? " watches-card__stock--in"
+                            : " watches-card__stock--out"
+                        }`}
+                        aria-label={
+                          watch.stock > 0 ? `${watch.stock} in stock` : "Out of stock"
+                        }
+                      >
+                        {watch.stock > 0 ? `Stock: ${watch.stock}` : "Out of Stock"}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Content */}
+                  <div className="watches-card__content">
+                    <h3 className="watches-card__name">{watch.name}</h3>
+
+                    {watch.code && (
+                      <div className="watches-card__code-row">
+                        <div className="watches-card__code-dots">
+                          <div className="watches-card__code-dot watches-card__code-dot--stone"></div>
+                          <div className="watches-card__code-dot watches-card__code-dot--slate"></div>
+                          <div className="watches-card__code-dot watches-card__code-dot--stone-light"></div>
+                        </div>
+                        <p className="watches-card__code-text">{watch.code}</p>
+                      </div>
+                    )}
+
+                    <Link
+                      to={`/${gender}/watches/${routeName}`}
+                      className="watches-card__cta"
+                      aria-label={`Explore ${watch.name ?? watch.brand ?? "watch"}`}
+                    >
+                      Explore Now
+                    </Link>
+                  </div>
+
+                  {/* Corner accent — fades in on active */}
+                  <div className={`watches-card__corner${isActive ? ' watches-card__corner--active' : ''}`}></div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* ── Brands ────────────────────────────────────────── */}
+        {uniqueWatchBrands.length > 0 && (
+          <div className="watches-brands" data-aos="fade-up">
+            <div className="watches-brands__header">
+              <div className="watches-brands__header-inner">
+                <div className="watches-brands__header-glow"></div>
+                <p className="watches-brands__eyebrow">Discover More</p>
+                <h3 className="watches-brands__title">Featured Brands</h3>
+              </div>
+            </div>
+
+            <div className="watches-brands__list">
+              {uniqueWatchBrands.map((brand, index) => {
+                const brandRoute =
+                  brand?.toLowerCase().replace(/\s+/g, "-") || "unknown";
+                return (
+                  <Link
+                    key={brand}
+                    to={`/${gender}/watches/${brandRoute}`}
+                    data-aos="flip-up"
+                    data-aos-delay={index * 60}
+                    onMouseEnter={() => setActiveBrand(brand)}
+                    onMouseLeave={() => setActiveBrand(null)}
+                    onTouchEnd={(e) => {
+                      e.preventDefault();
+                      setActiveBrand(activeBrand === brand ? null : brand);
+                    }}
+                    className="group"
+                  >
+                    <div className={`watches-brand-chip${activeBrand === brand ? ' watches-brand-chip--active' : ''}`}>
+                      <div className={`watches-brand-chip__bg${activeBrand === brand ? ' watches-brand-chip__bg--active' : ''}`}></div>
+                      <div className={`watches-brand-chip__top-bar${activeBrand === brand ? ' watches-brand-chip__top-bar--active' : ''}`}></div>
+                      <span className={`watches-brand-chip__label${activeBrand === brand ? ' watches-brand-chip__label--active' : ''}`}>{brand}</span>
+                      <div className={`watches-brand-chip__underline${activeBrand === brand ? ' watches-brand-chip__underline--active' : ''}`}></div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+      </div>
+    </section>
+  );
+};
+
+export default Watches;

@@ -1,0 +1,61 @@
+{
+  "bags_data": [
+    {
+      "id": 1,
+      "code": "B-ARM-001",
+      "brand": "armani",
+      "name": "Armani Exchange Buckle 1",
+      "imageFront": "/assets/Bags/women/Armani/Armani Exchange Buckle-1-front.jpg",
+      "imageBack": "/assets/Bags/women/Armani/Armani Exchange Buckle-1.back.jpg",
+      "price": "$199",
+      "about": "Elegant Armani luxury bag.",
+      "stock": 15
+    },
+    {
+      "id": 2,
+      "code": "B-EA-001",
+      "brand": "emporio-armani",
+      "name": "Emporio Armani Amsterdam 1",
+      "imageFront": "/assets/Bags/women/Emporio Armani/Emporio Armani Amsterdam-1-front.jpg",
+      "imageBack": "/assets/Bags/women/Emporio Armani/Emporio Armani Amsterdam-1-back.jpg",
+      "price": "$229",
+      "about": "High-end Emporio Armani craftsmanship.",
+      "stock": 13
+    },
+    {
+      "id": 3,
+      "code": "B-GU-001",
+      "brand": "guess",
+      "name": "Guess Croc Embossed 1",
+      "imageFront": "/assets/Bags/women/Guess/Guess Croc-Embossed-2-front.jpg",
+      "imageBack": "/assets/Bags/women/Guess/Guess Croc-Embossed-2-back.jpg",
+      "price": "$149",
+      "about": "Premium Guess Croc design.",
+      "stock": 9
+    },
+    {
+      "id": 4,
+      "code": "B-MK-001",
+      "brand": "mk",
+      "name": "Michael Kors Sheila 1",
+      "imageFront": "/assets/Bags/women/MK/Michael Kors Sheila -2-front.jpg",
+      "imageBack": "/assets/Bags/women/MK/Michael Kors Sheila -2-back.jpg",
+      "price": "$179",
+      "about": "Classic MK stylish handbag.",
+      "stock": 7
+    
+    },
+    {
+      "id": 5,
+      "code": "B-MK-005",
+      "brand": "mk",
+      "name": "Michael Kors oops",
+      "imageFront": "/assets/Bags/women/MK/Michael Kors oops.jpg",
+      "imageBack": "/assets/Bags/women/MK/Michael Kors oops.jpg",
+      "price": "$10",
+      "about": "oops.",
+      "stock": 0
+    
+    }
+  ]
+}
