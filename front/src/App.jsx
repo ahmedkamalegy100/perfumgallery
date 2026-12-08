@@ -4,8 +4,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import NavBar from "./components/NavBar/NavBar";
 import Hero from "./components/Hero/Hero";
-import CategoryWomen from "./components/Category/CategoryWomen";
-import CategoryMen from "./components/Category/CategoryMen";
+import CategoryWomen from "./components/Category/Categorywomen";
+import CategoryMen from "./components/Category/Categorymen";
 import Watches from "./components/Watches/Watches.jsx";
 import Clothes from "./components/Clothes/Clothes.jsx";
 //import Bags from "./components/Bags/Bags.jsx";
