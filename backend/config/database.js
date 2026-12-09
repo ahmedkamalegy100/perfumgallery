@@ -8,7 +8,7 @@ const pool = mysql.createPool({
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME || 'shopi_db',
-  port: process.env.DB_PORT || 3306,
+  port: Number(process.env.DB_PORT) || 3306,
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
@@ -19,17 +19,16 @@ const pool = mysql.createPool({
 // Get promise-based connection
 const promisePool = pool.promise();
 
-// Test connection
+// Test connection without killing the Node process if temporarily unreachable
 const testConnection = async () => {
   try {
     const connection = await promisePool.getConnection();
     console.log('✅ MySQL Database connected successfully');
     console.log(`📊 Database: ${process.env.DB_NAME}`);
-    console.log(`🏠 Host: ${process.env.DB_HOST}:${process.env.DB_PORT}`);
+    console.log(`🏠 Host: ${process.env.DB_HOST}:${process.env.DB_PORT || 3306}`);
     connection.release();
   } catch (error) {
     console.error('❌ MySQL connection error:', error.message);
-    process.exit(1);
   }
 };
 

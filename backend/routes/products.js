@@ -3,7 +3,6 @@ const express = require('express');
 const router = express.Router();
 const { promisePool } = require('../config/database');
 const https = require('https');
-const { URLSearchParams } = require('url');
 const { sendRestockTemplateMessage } = require('../utils/whatsappCloudApi');
 
 // ✅ IMPORT IMAGE URL CONVERTER MIDDLEWARE
@@ -28,23 +27,46 @@ const getTableName = (category) => {
   return category;
 };
 
+// Helper to safely parse pagination integers
+const parsePagination = (limitRaw, offsetRaw, defaultLimit = 50, defaultOffset = 0) => {
+  const parsedLimit = Number.parseInt(limitRaw, 10);
+  const parsedOffset = Number.parseInt(offsetRaw, 10);
+  return {
+    limit: Number.isNaN(parsedLimit) || parsedLimit <= 0 ? defaultLimit : parsedLimit,
+    offset: Number.isNaN(parsedOffset) || parsedOffset < 0 ? defaultOffset : parsedOffset
+  };
+};
+
+// Helper to sort mixed category rows safely
+const sortProductsNewestFirst = (items) => {
+  return [...items].sort((a, b) => {
+    const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+    const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+    if (!Number.isNaN(timeA) && !Number.isNaN(timeB) && timeA !== timeB) {
+      return timeB - timeA;
+    }
+    return (b.id || 0) - (a.id || 0);
+  });
+};
+
 // @route   GET /api/products
 // @desc    Get all products from all categories with filters
 // @access  Public
 router.get('/', async (req, res) => {
   try {
-    const { 
-      category, 
-      gender, 
-      brand, 
-      minPrice, 
-      maxPrice, 
+    const {
+      category,
+      gender,
+      brand,
+      minPrice,
+      maxPrice,
       inStock,
       search,
       limit = 50,
-      offset = 0 
+      offset = 0
     } = req.query;
 
+    const { limit: safeLimit, offset: safeOffset } = parsePagination(limit, offset);
     let products = [];
 
     if (category && isValidCategory(category)) {
@@ -82,14 +104,13 @@ router.get('/', async (req, res) => {
         params.push(searchTerm, searchTerm, searchTerm);
       }
 
-      query += ' ORDER BY created_at DESC LIMIT ? OFFSET ?';
-      params.push(parseInt(limit), parseInt(offset));
+      query += ' ORDER BY id DESC LIMIT ? OFFSET ?';
+      params.push(safeLimit, safeOffset);
 
       const [results] = await promisePool.query(query, params);
-      products = results;
-
+      products = sortProductsNewestFirst(results);
     } else {
-      const queries = ALLOWED_CATEGORIES.map(cat => {
+      const queries = ALLOWED_CATEGORIES.map((cat) => {
         let query = `SELECT *, '${cat}' as category FROM ${cat} WHERE 1=1`;
         const params = [];
 
@@ -131,14 +152,9 @@ router.get('/', async (req, res) => {
       );
 
       products = results.flatMap(([rows]) => rows);
-      products.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-
-      const start = parseInt(offset);
-      const end = start + parseInt(limit);
-      products = products.slice(start, end);
+      products = sortProductsNewestFirst(products).slice(safeOffset, safeOffset + safeLimit);
     }
 
-    // ✅ Image URLs are automatically converted by middleware
     res.json({
       success: true,
       count: products.length,
@@ -148,7 +164,8 @@ router.get('/', async (req, res) => {
     console.error('Get products error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to fetch products'
+      message: 'Failed to fetch products',
+      error: error.message
     });
   }
 });
@@ -168,6 +185,7 @@ router.get('/category/:category', async (req, res) => {
       });
     }
 
+    const { limit: safeLimit, offset: safeOffset } = parsePagination(limit, offset);
     const tableName = getTableName(category);
     let query = `SELECT *, '${category}' as category FROM ${tableName} WHERE 1=1`;
     const params = [];
@@ -196,12 +214,12 @@ router.get('/category/:category', async (req, res) => {
       query += ' AND stock > 0';
     }
 
-    query += ' ORDER BY created_at DESC LIMIT ? OFFSET ?';
-    params.push(parseInt(limit), parseInt(offset));
+    query += ' ORDER BY id DESC LIMIT ? OFFSET ?';
+    params.push(safeLimit, safeOffset);
 
-    const [products] = await promisePool.query(query, params);
+    const [rows] = await promisePool.query(query, params);
+    const products = sortProductsNewestFirst(rows);
 
-    // ✅ Image URLs are automatically converted by middleware
     res.json({
       success: true,
       category,
@@ -212,7 +230,8 @@ router.get('/category/:category', async (req, res) => {
     console.error('Get category products error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to fetch products'
+      message: 'Failed to fetch products',
+      error: error.message
     });
   }
 });
@@ -244,7 +263,6 @@ router.get('/:category/:code', async (req, res) => {
       });
     }
 
-    // ✅ Image URLs are automatically converted by middleware
     res.json({
       success: true,
       product: products[0]
@@ -253,7 +271,8 @@ router.get('/:category/:code', async (req, res) => {
     console.error('Get product error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to fetch product'
+      message: 'Failed to fetch product',
+      error: error.message
     });
   }
 });
@@ -264,7 +283,7 @@ router.get('/:category/:code', async (req, res) => {
 router.post('/:category', async (req, res) => {
   try {
     const { category } = req.params;
-    
+
     if (!isValidCategory(category)) {
       return res.status(400).json({
         success: false,
@@ -322,7 +341,6 @@ router.post('/:category', async (req, res) => {
       [productId]
     );
 
-    // ✅ Image URLs are automatically converted by middleware
     res.status(201).json({
       success: true,
       message: 'Product created successfully',
@@ -332,7 +350,8 @@ router.post('/:category', async (req, res) => {
     console.error('Create product error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to create product'
+      message: 'Failed to create product',
+      error: error.message
     });
   }
 });
@@ -402,7 +421,6 @@ router.put('/:category/:code', async (req, res) => {
       [code]
     );
 
-    // ✅ Image URLs are automatically converted by middleware
     res.json({
       success: true,
       message: 'Product updated successfully',
@@ -412,7 +430,8 @@ router.put('/:category/:code', async (req, res) => {
     console.error('Update product error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to update product'
+      message: 'Failed to update product',
+      error: error.message
     });
   }
 });
@@ -452,7 +471,8 @@ router.delete('/:category/:code', async (req, res) => {
     console.error('Delete product error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to delete product'
+      message: 'Failed to delete product',
+      error: error.message
     });
   }
 });
@@ -497,7 +517,6 @@ router.patch('/:category/:code/stock', async (req, res) => {
       [code]
     );
 
-    // ✅ Image URLs are automatically converted by middleware
     res.json({
       success: true,
       message: 'Stock updated successfully',
@@ -507,7 +526,8 @@ router.patch('/:category/:code/stock', async (req, res) => {
     console.error('Update stock error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to update stock'
+      message: 'Failed to update stock',
+      error: error.message
     });
   }
 });
@@ -538,7 +558,6 @@ router.patch('/:category/:code/restock', async (req, res) => {
 
     const tableName = getTableName(category);
 
-    // Find product by CODE
     const [products] = await promisePool.query(
       `SELECT * FROM ${tableName} WHERE code = ?`,
       [code]
@@ -552,26 +571,19 @@ router.patch('/:category/:code/restock', async (req, res) => {
     }
 
     const product = products[0];
-    console.log('📦 Product found:', product.name, '(code:', code, ')');
 
-    // Update stock by CODE
     await promisePool.query(
       `UPDATE ${tableName} SET stock = ?, updated_at = NOW() WHERE code = ?`,
       [stock, code]
     );
 
-    console.log(`📊 Stock updated to: ${stock}`);
-
-    // Find notification requests by CODE
     const [requests] = await promisePool.query(
-      `SELECT * FROM notify_requests 
-       WHERE product_code = ? 
+      `SELECT * FROM notify_requests
+       WHERE product_code = ?
        AND status = 'pending'
        ORDER BY created_at ASC`,
       [code]
     );
-
-    console.log(`👥 Found ${requests.length} customers waiting for product code: ${code}`);
 
     if (requests.length === 0) {
       return res.json({
@@ -580,8 +592,8 @@ router.patch('/:category/:code/restock', async (req, res) => {
         product: {
           code: product.code,
           name: product.name,
-          category: category,
-          stock: stock
+          category,
+          stock
         },
         notifications: {
           total: 0,
@@ -600,14 +612,14 @@ router.patch('/:category/:code/restock', async (req, res) => {
     for (const request of requests) {
       try {
         const result = await notifyCustomer(request, product);
-        
+
         await promisePool.query(
-          `UPDATE notify_requests 
-           SET status = 'notified', notified_at = NOW() 
+          `UPDATE notify_requests
+           SET status = 'notified', notified_at = NOW()
            WHERE id = ?`,
           [request.id]
         );
-        
+
         successCount++;
         if (result.whatsappCloudSent) autoSentCount++;
         notificationResults.push({
@@ -618,7 +630,7 @@ router.patch('/:category/:code/restock', async (req, res) => {
           whatsappLink: result.whatsappLink,
           whatsappCloudSent: result.whatsappCloudSent
         });
-        
+
         if (result.whatsappLink) {
           whatsappLinks.push({
             customer: request.customer_name,
@@ -626,9 +638,6 @@ router.patch('/:category/:code/restock', async (req, res) => {
             link: result.whatsappLink
           });
         }
-        
-        console.log(`✅ Notified: ${request.customer_name}`);
-        
       } catch (error) {
         failCount++;
         notificationResults.push({
@@ -637,7 +646,6 @@ router.patch('/:category/:code/restock', async (req, res) => {
           status: 'failed',
           error: error.message
         });
-        console.error(`❌ Failed to notify ${request.customer_name}:`, error.message);
       }
     }
 
@@ -647,8 +655,8 @@ router.patch('/:category/:code/restock', async (req, res) => {
       product: {
         code: product.code,
         name: product.name,
-        category: category,
-        stock: stock
+        category,
+        stock
       },
       notifications: {
         total: requests.length,
@@ -659,7 +667,6 @@ router.patch('/:category/:code/restock', async (req, res) => {
       },
       whatsappLinks
     });
-
   } catch (error) {
     console.error('❌ Restock error:', error);
     res.status(500).json({
@@ -670,7 +677,7 @@ router.patch('/:category/:code/restock', async (req, res) => {
   }
 });
 
-// ✅ Helper function to notify individual customer
+// Helper function to notify individual customer
 async function notifyCustomer(request, product) {
   const customerName = request.customer_name;
   const productName = product.name;
@@ -679,7 +686,6 @@ async function notifyCustomer(request, product) {
   const customerPhone = request.customer_phone;
   const customerEmail = request.customer_email;
 
-  // ✅ IMPORTANT: Keep emojis in the message - they work in WhatsApp!
   const message = `🎉 GOOD NEWS ${customerName}!
 
 The product you requested is now BACK IN STOCK! 🎊
@@ -697,18 +703,12 @@ Thank you for your patience! ✨`;
   let whatsappCloudSent = false;
 
   try {
-    // 🔔 Log this restock event to the admin Telegram chat (does NOT count
-    // as a customer notification — Telegram bots can't message customers
-    // by phone number, so this is purely for the admin's awareness).
     try {
       await sendTelegramAdminNotification(customerPhone, customerName, message, product);
-      console.log(`  ℹ️ Admin Telegram log sent (not a customer notification)`);
     } catch (err) {
-      console.error(`  ✗ Admin Telegram log failed:`, err.message);
+      console.error('Admin Telegram log failed:', err.message);
     }
 
-    // ✅ PRIMARY: Send directly to the customer via WhatsApp Cloud API.
-    // This actually delivers the message automatically — no manual click needed.
     if (customerPhone) {
       try {
         await sendRestockTemplateMessage({
@@ -720,33 +720,26 @@ Thank you for your patience! ✨`;
         });
         methodsUsed.push('whatsapp_cloud_api');
         whatsappCloudSent = true;
-        console.log(`  ✓ WhatsApp Cloud API message sent directly to ${customerName}`);
       } catch (err) {
-        console.error(`  ✗ WhatsApp Cloud API failed (falling back to link):`, err.message);
+        console.error('WhatsApp Cloud API failed (falling back to link):', err.message);
       }
     }
 
-    // FALLBACK: If the Cloud API isn't configured yet, the template isn't
-    // approved, or the send failed for any reason, still create a wa.me
-    // link so the admin can manually notify the customer.
     if (!whatsappCloudSent && customerPhone) {
       try {
-        whatsappLink = createWhatsAppLink(customerPhone, customerName, message);
+        whatsappLink = createWhatsAppLink(customerPhone, message);
         methodsUsed.push('whatsapp_link_created');
-        console.log(`  ✓ WhatsApp fallback link created for ${customerName}`);
       } catch (err) {
-        console.error(`  ✗ WhatsApp link creation failed:`, err.message);
+        console.error('WhatsApp link creation failed:', err.message);
       }
     }
 
-    // Send Email
     if (customerEmail) {
       try {
         await sendEmailToCustomer(customerEmail, customerName, productName, productPrice, productCode);
         methodsUsed.push('email');
-        console.log(`  ✓ Email sent`);
       } catch (err) {
-        console.error(`  ✗ Email failed:`, err.message);
+        console.error('Email failed:', err.message);
       }
     }
 
@@ -755,7 +748,6 @@ Thank you for your patience! ✨`;
     }
 
     return { success: true, methods: methodsUsed, whatsappLink, whatsappCloudSent };
-
   } catch (error) {
     console.error(`❌ Failed to notify ${customerName}:`, error);
     throw error;
@@ -765,17 +757,18 @@ Thank you for your patience! ✨`;
 // Send Telegram notification to admin
 function sendTelegramAdminNotification(phone, customerName, message, product) {
   return new Promise((resolve, reject) => {
-    const botToken = "8569799627:AAGefB4FsdxBBzyiH_K8BH2ESIpYYk0swqQ";
-    const adminChatId = "8397935689";
-    
-    const adminMessage = `📤 *RESTOCK NOTIFICATION*\n\n` +
+    const botToken = process.env.TELEGRAM_BOT_TOKEN || '8569799627:AAGefB4FsdxBBzyiH_K8BH2ESIpYYk0swqQ';
+    const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID || '8397935689';
+
+    const adminMessage =
+      `📤 *RESTOCK NOTIFICATION*\n\n` +
       `👤 Customer: ${customerName}\n` +
       `📞 Phone: ${phone}\n` +
       `📦 Product: ${product.name}\n` +
       `💰 Price: ${product.price}\n` +
       `🔖 Code: ${product.code}\n\n` +
       `─────────────────\n${message}`;
-    
+
     const postData = JSON.stringify({
       chat_id: adminChatId,
       text: adminMessage,
@@ -794,7 +787,9 @@ function sendTelegramAdminNotification(phone, customerName, message, product) {
 
     const req = https.request(options, (res) => {
       let data = '';
-      res.on('data', (chunk) => { data += chunk; });
+      res.on('data', (chunk) => {
+        data += chunk;
+      });
       res.on('end', () => {
         try {
           const response = JSON.parse(data);
@@ -812,31 +807,18 @@ function sendTelegramAdminNotification(phone, customerName, message, product) {
     req.on('error', (err) => {
       reject(err);
     });
-    
+
     req.write(postData);
     req.end();
   });
 }
 
-// ✅ FIXED: Create WhatsApp link with proper message encoding
-function createWhatsAppLink(phone, customerName, message) {
-  // Clean phone number - remove all non-digits
-  const cleanPhone = phone.replace(/[^0-9]/g, '');
-  
-  // DON'T remove emojis - they work in WhatsApp!
-  // Just trim whitespace
-  const cleanMessage = message.trim();
-  
-  // Encode for URL - this properly encodes emojis and special characters
+// Create WhatsApp link with proper message encoding
+function createWhatsAppLink(phone, message) {
+  const cleanPhone = String(phone || '').replace(/[^0-9]/g, '');
+  const cleanMessage = String(message || '').trim();
   const encodedMessage = encodeURIComponent(cleanMessage);
-  
-  const whatsappLink = `https://wa.me/${cleanPhone}?text=${encodedMessage}`;
-  
-  console.log(`📱 WhatsApp link created for ${customerName}: +${cleanPhone}`);
-  console.log(`📝 Message length: ${cleanMessage.length} characters`);
-  console.log(`🔗 Link length: ${whatsappLink.length} characters`);
-  
-  return whatsappLink;
+  return `https://wa.me/${cleanPhone}?text=${encodedMessage}`;
 }
 
 // Send email notification
@@ -861,28 +843,27 @@ Thank you for your patience!
 Best regards,
 Selection Team`;
 
-    // Create form data manually
     const boundary = '----WebKitFormBoundary' + Math.random().toString(36).substring(2);
     const formData = [];
-    
+
     formData.push(`--${boundary}\r\n`);
     formData.push(`Content-Disposition: form-data; name="_subject"\r\n\r\n`);
     formData.push(`🎉 ${productName} is Back in Stock!\r\n`);
-    
+
     formData.push(`--${boundary}\r\n`);
     formData.push(`Content-Disposition: form-data; name="message"\r\n\r\n`);
     formData.push(`${emailMessage}\r\n`);
-    
+
     formData.push(`--${boundary}\r\n`);
     formData.push(`Content-Disposition: form-data; name="_captcha"\r\n\r\n`);
     formData.push(`false\r\n`);
-    
+
     formData.push(`--${boundary}\r\n`);
     formData.push(`Content-Disposition: form-data; name="_template"\r\n\r\n`);
     formData.push(`box\r\n`);
-    
+
     formData.push(`--${boundary}--\r\n`);
-    
+
     const postData = formData.join('');
 
     const options = {
@@ -906,7 +887,7 @@ Selection Team`;
     req.on('error', (err) => {
       reject(err);
     });
-    
+
     req.write(postData);
     req.end();
   });
@@ -919,7 +900,7 @@ router.get('/stats/summary', async (req, res) => {
   try {
     const statsPromises = ALLOWED_CATEGORIES.map(async (category) => {
       const [stats] = await promisePool.query(`
-        SELECT 
+        SELECT
           '${category}' as category,
           COUNT(*) as total_products,
           SUM(stock) as total_stock,
@@ -934,11 +915,11 @@ router.get('/stats/summary', async (req, res) => {
     const categoryStats = await Promise.all(statsPromises);
 
     const totals = categoryStats.reduce((acc, stat) => {
-      acc.total_products += stat.total_products;
-      acc.total_stock += stat.total_stock || 0;
-      acc.inventory_value += stat.inventory_value || 0;
-      acc.out_of_stock += stat.out_of_stock;
-      acc.low_stock += stat.low_stock;
+      acc.total_products += Number(stat.total_products || 0);
+      acc.total_stock += Number(stat.total_stock || 0);
+      acc.inventory_value += Number(stat.inventory_value || 0);
+      acc.out_of_stock += Number(stat.out_of_stock || 0);
+      acc.low_stock += Number(stat.low_stock || 0);
       return acc;
     }, {
       total_products: 0,
@@ -959,11 +940,11 @@ router.get('/stats/summary', async (req, res) => {
 
     const genderResults = await Promise.all(genderPromises);
     const genderStats = genderResults.flat().reduce((acc, stat) => {
-      const existing = acc.find(s => s.gender === stat.gender);
+      const existing = acc.find((s) => s.gender === stat.gender);
       if (existing) {
-        existing.count += stat.count;
+        existing.count += Number(stat.count || 0);
       } else {
-        acc.push(stat);
+        acc.push({ ...stat, count: Number(stat.count || 0) });
       }
       return acc;
     }, []);
@@ -978,7 +959,8 @@ router.get('/stats/summary', async (req, res) => {
     console.error('Get stats error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to fetch statistics'
+      message: 'Failed to fetch statistics',
+      error: error.message
     });
   }
 });
