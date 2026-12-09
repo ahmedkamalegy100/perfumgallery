@@ -30,8 +30,11 @@ app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// ✅ Serve static files (for images)
-app.use('/assets', express.static('public/assets'));
+// ✅ Serve static files (for images), with fallback redirect to perfumgallery.com
+app.use('/assets', express.static(path.join(__dirname, 'public/assets')));
+app.use('/assets', (req, res) => {
+  res.redirect(302, `https://perfumgallery.com/assets${req.url}`);
+});
 
 // ✅ IMPORTANT: Serve uploaded images
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
