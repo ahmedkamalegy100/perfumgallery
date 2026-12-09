@@ -1,25 +1,49 @@
 // src/services/api.js
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+// Production: set VITE_API_URL=https://api.perfumgallery.com/api before `npm run build`
+// (Vite embeds it at build time, so you must rebuild + redeploy after changing it).
+// The localhost fallback is used ONLY during local development (`npm run dev`).
+const PRODUCTION_API_URL = 'https://api.perfumgallery.com/api';
 
-console.log('🔍 API_BASE_URL:', API_BASE_URL);
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV ? 'http://localhost:5000/api' : PRODUCTION_API_URL)
+).replace(/\/+$/, ''); // remove trailing slash(es)
+
+if (import.meta.env.DEV) {
+  console.log('🔍 API_BASE_URL:', API_BASE_URL);
+}
 
 /**
  * Generic fetch wrapper with error handling
  */
 async function fetchAPI(endpoint, options = {}) {
   try {
+    const { headers: extraHeaders, ...restOptions } = options;
+
+    // headers must be merged AFTER the other options are spread, otherwise
+    // `...options` would overwrite the merged headers (e.g. drop Content-Type)
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...restOptions,
       headers: {
         'Content-Type': 'application/json',
-        ...options.headers,
+        ...extraHeaders,
       },
-      ...options,
     });
 
-    const data = await response.json();
+    // The server may return HTML (e.g. a 404/502 page) instead of JSON
+    let data = null;
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
 
     if (!response.ok) {
-      throw new Error(data.message || 'API request failed');
+      throw new Error(data?.message || `API request failed (${response.status})`);
+    }
+
+    if (data === null) {
+      throw new Error('Invalid response from server');
     }
 
     return data;
