@@ -1,20 +1,23 @@
 // src/services/api.js
 // Production: set VITE_API_URL=https://api.perfumgallery.com/api before `npm run build`
 // (Vite embeds it at build time, so you must rebuild + redeploy after changing it).
-// The localhost fallback is used ONLY during local development (`npm run dev`).
 const PRODUCTION_API_URL = 'https://api.perfumgallery.com/api';
 
 const API_BASE_URL = (
-  import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV ? 'http://localhost:5000/api' : PRODUCTION_API_URL)
+  import.meta.env.VITE_API_URL || PRODUCTION_API_URL
 ).replace(/\/+$/, ''); // remove trailing slash(es)
 
 if (import.meta.env.DEV) {
   console.log('🔍 API_BASE_URL:', API_BASE_URL);
 }
 
+export { API_BASE_URL };
+
+// Origin without trailing "/api" (e.g. "https://api.perfumgallery.com")
+export const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '');
+
 /**
- * Generic fetch wrapper with error handling
+- Generic fetch wrapper with error handling
  */
 async function fetchAPI(endpoint, options = {}) {
   try {
@@ -58,8 +61,8 @@ async function fetchAPI(endpoint, options = {}) {
 // =====================================================
 
 /**
- * Get all products (from all categories)
- * @param {Object} filters - { category, gender, brand, minPrice, maxPrice, inStock, search, limit, offset }
+- Get all products (from all categories)
+- @param {Object} filters - { category, gender, brand, minPrice, maxPrice, inStock, search, limit, offset }
  */
 export async function getAllProducts(filters = {}) {
   const queryParams = new URLSearchParams();
@@ -73,9 +76,9 @@ export async function getAllProducts(filters = {}) {
 }
 
 /**
- * Get products by specific category
- * @param {String} category - watches, clothes, bags, perfumes
- * @param {Object} filters - { gender, brand, minPrice, maxPrice, inStock, limit, offset }
+- Get products by specific category
+- @param {String} category - watches, clothes, bags, perfumes
+- @param {Object} filters - { gender, brand, minPrice, maxPrice, inStock, limit, offset }
  */
 export async function getProductsByCategory(category, filters = {}) {
   const queryParams = new URLSearchParams();
@@ -89,19 +92,19 @@ export async function getProductsByCategory(category, filters = {}) {
 }
 
 /**
- * Get single product by category + code
- * ✅ Always use code — never id
- * @param {String} category - watches, clothes, bags, perfumes
- * @param {String} code     - e.g. "CK-WATCH-001-M"
+- Get single product by category + code
+- ✅ Always use code — never id
+- @param {String} category - watches, clothes, bags, perfumes
+- @param {String} code     - e.g. "CK-WATCH-001-M"
  */
 export async function getProduct(category, code) {
   return fetchAPI(`/products/${category}/${code}`);
 }
 
 /**
- * Create a new product (Admin)
- * @param {String} category
- * @param {Object} productData - { code, name, brand, gender, price, stock, description, image_front, image_back }
+- Create a new product (Admin)
+- @param {String} category
+- @param {Object} productData - { code, name, brand, gender, price, stock, description, image_front, image_back }
  */
 export async function createProduct(category, productData) {
   return fetchAPI(`/products/${category}`, {
@@ -111,11 +114,11 @@ export async function createProduct(category, productData) {
 }
 
 /**
- * Update a product by category + code (Admin)
- * ✅ Uses code — never id
- * @param {String} category
- * @param {String} code
- * @param {Object} updates
+- Update a product by category + code (Admin)
+- ✅ Uses code — never id
+- @param {String} category
+- @param {String} code
+- @param {Object} updates
  */
 export async function updateProduct(category, code, updates) {
   return fetchAPI(`/products/${category}/${code}`, {
@@ -125,10 +128,10 @@ export async function updateProduct(category, code, updates) {
 }
 
 /**
- * Delete a product by category + code (Admin)
- * ✅ Uses code — never id
- * @param {String} category
- * @param {String} code
+- Delete a product by category + code (Admin)
+- ✅ Uses code — never id
+- @param {String} category
+- @param {String} code
  */
 export async function deleteProduct(category, code) {
   return fetchAPI(`/products/${category}/${code}`, {
@@ -137,11 +140,11 @@ export async function deleteProduct(category, code) {
 }
 
 /**
- * Update stock only (Admin)
- * ✅ Uses code — never id
- * @param {String} category
- * @param {String} code
- * @param {Number} stock
+- Update stock only (Admin)
+- ✅ Uses code — never id
+- @param {String} category
+- @param {String} code
+- @param {Number} stock
  */
 export async function updateStock(category, code, stock) {
   return fetchAPI(`/products/${category}/${code}/stock`, {
@@ -151,11 +154,11 @@ export async function updateStock(category, code, stock) {
 }
 
 /**
- * Restock product and notify waiting customers (Admin)
- * ✅ Uses code — never id
- * @param {String} category
- * @param {String} code
- * @param {Number} stock
+- Restock product and notify waiting customers (Admin)
+- ✅ Uses code — never id
+- @param {String} category
+- @param {String} code
+- @param {Number} stock
  */
 export async function restockProduct(category, code, stock) {
   return fetchAPI(`/products/${category}/${code}/restock`, {
@@ -165,10 +168,10 @@ export async function restockProduct(category, code, stock) {
 }
 
 /**
- * Upload a product image (Admin)
- * ⚠️ Does NOT use fetchAPI — multipart/form-data must not have Content-Type set manually
- * @param {File} file
- * @returns {String} imageUrl
+- Upload a product image (Admin)
+- ⚠️ Does NOT use fetchAPI — multipart/form-data must not have Content-Type set manually
+- @param {File} file
+- @returns {String} imageUrl
  */
 export async function uploadImage(file) {
   const formData = new FormData();
@@ -189,7 +192,7 @@ export async function uploadImage(file) {
 }
 
 /**
- * Get product statistics (Admin)
+- Get product statistics (Admin)
  */
 export async function getProductStats() {
   return fetchAPI('/products/stats/summary');
@@ -244,19 +247,19 @@ export async function getOrderStats() {
 // =====================================================
 
 /**
- * Register a customer to be notified when a product is back in stock
- * ✅ Sends product_code — never product_id
- * @param {Object} notifyData
- *   {
- *     product_code:     String   e.g. "CK-WATCH-001-M"  ← primary identifier
- *     product_name:     String
- *     product_brand:    String
- *     product_price:    String
- *     product_category: String
- *     customer_name:    String
- *     customer_email:   String
- *     customer_phone:   String  (optional)
- *   }
+- Register a customer to be notified when a product is back in stock
+- ✅ Sends product_code — never product_id
+- @param {Object} notifyData
+-   {
+-     product_code:     String   e.g. "CK-WATCH-001-M"  ← primary identifier
+-     product_name:     String
+-     product_brand:    String
+-     product_price:    String
+-     product_category: String
+-     customer_name:    String
+-     customer_email:   String
+-     customer_phone:   String  (optional)
+-   }
  */
 export async function createNotifyRequest(notifyData) {
   return fetchAPI('/notify-me', {
@@ -280,8 +283,8 @@ export async function getNotifyRequests(filters = {}) {
 }
 
 /**
- * Delete a notification request (Admin)
- * @param {Number} requestId — notify_requests table id, NOT product id
+- Delete a notification request (Admin)
+- @param {Number} requestId — notify_requests table id, NOT product id
  */
 export async function deleteNotifyRequest(requestId) {
   return fetchAPI(`/notify-me/${requestId}`, { method: 'DELETE' });
@@ -332,7 +335,7 @@ export async function changePassword(token, currentPassword, newPassword) {
 // =====================================================
 
 /**
- * Format price string to number — "$499.00" → 499
+- Format price string to number — "$499.00" → 499
  */
 export function formatPrice(price) {
   if (typeof price === 'number') return price;
@@ -340,9 +343,9 @@ export function formatPrice(price) {
 }
 
 /**
- * Infer category from product code
- * ✅ Useful when you only have a code and need the category to build an API call
- * Checks for keywords in the code — adjust to match your actual naming convention
+- Infer category from product code
+- ✅ Useful when you only have a code and need the category to build an API call
+- Checks for keywords in the code — adjust to match your actual naming convention
  */
 export function getCategoryFromCode(code) {
   if (!code) return null;

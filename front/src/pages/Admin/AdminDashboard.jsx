@@ -9,6 +9,16 @@ import {
   FaBars, FaChevronDown
 } from "react-icons/fa";
 import { useAuth } from "../../context/AuthContext";
+import {
+  getAllProducts,
+  createProduct,
+  updateProduct,
+  deleteProduct,
+  restockProduct,
+  uploadImage as uploadProductImage,
+  getNotifyRequests,
+  deleteNotifyRequest,
+} from "../../services/api";
 
 const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState("overview");
@@ -39,8 +49,7 @@ const AdminDashboard = () => {
   const fetchAllProducts = async () => {
     try {
       setLoading(true);
-      const response = await fetch('http://localhost:5000/api/products?limit=1000');
-      const data = await response.json();
+      const data = await getAllProducts({ limit: 1000 });
       
       if (data.success) {
         const productsWithGender = data.products.map(p => {
@@ -101,22 +110,18 @@ const AdminDashboard = () => {
 
   const handleSaveEdit = async () => {
     try {
-      const response = await fetch(
-        `http://localhost:5000/api/products/${editModalProduct.category}/${editModalProduct.code}`,
+      const data = await updateProduct(
+        editModalProduct.category,
+        editModalProduct.code,
         {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: editModalProduct.name,
-            brand: editModalProduct.brand,
-            price: parseFloat(editModalProduct.price.replace(/[^0-9.]/g, '')),
-            stock: parseInt(editModalProduct.stock),
-            description: editModalProduct.description,
-            gender: editModalProduct.gender
-          })
+          name: editModalProduct.name,
+          brand: editModalProduct.brand,
+          price: parseFloat(editModalProduct.price.toString().replace(/[^0-9.]/g, '')),
+          stock: parseInt(editModalProduct.stock),
+          description: editModalProduct.description,
+          gender: editModalProduct.gender
         }
       );
-      const data = await response.json();
       if (data.success) {
         alert('✅ Product updated successfully!');
         setEditModalProduct(null);
@@ -135,11 +140,7 @@ const AdminDashboard = () => {
     );
     if (!confirmDelete) return;
     try {
-      const response = await fetch(
-        `http://localhost:5000/api/products/${product.category}/${product.code}`,
-        { method: 'DELETE' }
-      );
-      const data = await response.json();
+      const data = await deleteProduct(product.category, product.code);
       if (data.success) {
         alert('✅ Product deleted successfully!');
         await fetchAllProducts();
@@ -160,8 +161,6 @@ const AdminDashboard = () => {
     return `🎉 *GREAT NEWS! Product Back In Stock!*\n\n📦 *PRODUCT DETAILS:*\nName: ${product.name}\nCode: ${product.code}\nBrand: ${product.brand}\nPrice: ${productPrice}\n\n👤 *Dear ${customer.name},*\nThe product you were waiting for is now available!\n\n📋 Request ID: #${requestId}\n📦 New Stock: ${newStock} units available\n⏰ ${orderDate}\n\n🛒 Visit our store to purchase before it sells out again!`;
   };
 
-
-
   const handleRestockProduct = async (product) => {
     const newStock = prompt(
       `Restock: ${product.name}\nProduct Code: ${product.code}\nCurrent Stock: ${product.stock}\n\nEnter new stock quantity:`,
@@ -171,16 +170,7 @@ const AdminDashboard = () => {
     const confirmRestock = window.confirm(`🔔 Restock ${product.name}?\n\nNew Stock: ${newStock}\n\nThis will notify ALL customers waiting!`);
     if (!confirmRestock) return;
     try {
-      const response = await fetch(
-        `http://localhost:5000/api/products/${product.category}/${product.code}/restock`,
-        {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({ stock: parseInt(newStock) })
-        }
-      );
-      if (!response.ok) throw new Error(`Server error: ${response.status}`);
-      const data = await response.json();
+      const data = await restockProduct(product.category, product.code, parseInt(newStock));
       if (data.success) {
         const links = [];
 
@@ -468,35 +458,21 @@ const AddProductTab = ({ onProductAdded }) => {
     else { setBackImageFile(null); setBackPreview(''); setFormData(prev => ({ ...prev, image_back: '' })); }
   };
 
-  const uploadImage = async (file) => {
-    const fd = new FormData();
-    fd.append('image', file);
-    const response = await fetch('http://localhost:5000/api/upload', { method: 'POST', body: fd });
-    if (!response.ok) throw new Error('Failed to upload image');
-    const data = await response.json();
-    return data.imageUrl;
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.code || !formData.name || !formData.brand || !formData.price) { alert('❌ Please fill in all required fields!'); return; }
     if (!frontImageFile) { alert('❌ Please select at least a front image!'); return; }
     try {
       setUploading(true);
-      const frontImageUrl = await uploadImage(frontImageFile);
+      const frontImageUrl = await uploadProductImage(frontImageFile);
       let backImageUrl = '';
-      if (backImageFile) backImageUrl = await uploadImage(backImageFile);
-      const response = await fetch(`http://localhost:5000/api/products/${formData.category}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code: formData.code, name: formData.name, brand: formData.brand,
-          gender: formData.gender, price: parseFloat(formData.price),
-          stock: parseInt(formData.stock) || 0, description: formData.description,
-          image_front: frontImageUrl, image_back: backImageUrl
-        })
+      if (backImageFile) backImageUrl = await uploadProductImage(backImageFile);
+      const data = await createProduct(formData.category, {
+        code: formData.code, name: formData.name, brand: formData.brand,
+        gender: formData.gender, price: parseFloat(formData.price),
+        stock: parseInt(formData.stock) || 0, description: formData.description,
+        image_front: frontImageUrl, image_back: backImageUrl
       });
-      const data = await response.json();
       if (data.success) {
         alert('✅ Product added successfully!');
         setFormData({ code: '', name: '', brand: '', gender: 'men', category: 'watches', price: '', stock: '', description: '', image_front: '', image_back: '' });
@@ -805,8 +781,10 @@ const StockNotificationsTab = () => {
   const fetchRequests = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`http://localhost:5000/api/notify-me?status=${filter === 'all' ? '' : filter}&limit=100`);
-      const data = await response.json();
+      const data = await getNotifyRequests({
+        status: filter === 'all' ? '' : filter,
+        limit: 100,
+      });
       if (data.success) setRequests(data.requests);
     } catch (error) {
       console.error('Error:', error);
@@ -815,7 +793,7 @@ const StockNotificationsTab = () => {
 
   const deleteRequest = async (id) => {
     if (window.confirm('Delete this request?')) {
-      await fetch(`http://localhost:5000/api/notify-me/${id}`, { method: 'DELETE' });
+      await deleteNotifyRequest(id);
       fetchRequests();
     }
   };

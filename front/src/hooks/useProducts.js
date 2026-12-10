@@ -2,17 +2,23 @@
 import { useState, useEffect } from 'react';
 import { getAllProducts, getProductsByCategory, getProduct, getOrders, getOrder } from '../services/api';
 
-// Images stored as <apiOrigin>/assets/... or http://localhost:5000/assets/...
-// actually live in the frontend's public folder, so strip the backend host and
-// let the frontend serve them. /uploads/... URLs are kept pointing to the backend.
-const apiOrigin = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+// Images stored as <apiOrigin>/assets/... (e.g. https://api.perfumgallery.com/assets/...
+// or http://localhost:5000/assets/...) actually live in the frontend's public folder,
+// so strip the backend host and let the frontend serve them. /uploads/... URLs are kept
+// pointing to the backend.
+export const apiOrigin = (
+  import.meta.env.VITE_API_URL || 'https://api.perfumgallery.com/api'
+)
+  .replace(/\/api\/?$/, '')
+  .replace(/\/$/, '');
+
 const escapedApiOrigin = apiOrigin
   ? apiOrigin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   : null;
 
-const fixAsset = (url) => {
+export const fixAsset = (url) => {
   if (!url) return url;
-  let updated = url.replace(/^https?:\/\/localhost:5000(?=\/assets\/)/, '');
+  let updated = url.replace(/^https?:\/\/(?:localhost:5000|api\.perfumgallery\.com)(?=\/assets\/)/, '');
   if (escapedApiOrigin) {
     updated = updated.replace(new RegExp(`^${escapedApiOrigin}(?=/assets/)`), '');
   }
@@ -55,9 +61,9 @@ const normalizeProduct = (p) => {
 };
 
 /**
- * Fetch all products with optional filters.
- * @param {Object}  filters   { category, gender, brand, minPrice, maxPrice, inStock, search, limit, offset }
- * @param {Boolean} immediate Fetch on mount
+- Fetch all products with optional filters.
+- @param {Object}  filters   { category, gender, brand, minPrice, maxPrice, inStock, search, limit, offset }
+- @param {Boolean} immediate Fetch on mount
  */
 export function useProducts(filters = {}, immediate = true) {
   const [products, setProducts] = useState([]);
@@ -87,10 +93,10 @@ export function useProducts(filters = {}, immediate = true) {
 }
 
 /**
- * Fetch products by category.
- * @param {String}  category  watches | clothes | bags | perfumes
- * @param {Object}  filters   { gender, brand, minPrice, maxPrice, inStock, search, limit, offset }
- * @param {Boolean} immediate Fetch on mount
+- Fetch products by category.
+- @param {String}  category  watches | clothes | bags | perfumes
+- @param {Object}  filters   { gender, brand, minPrice, maxPrice, inStock, search, limit, offset }
+- @param {Boolean} immediate Fetch on mount
  */
 export function useProductsByCategory(category, filters = {}, immediate = true) {
   const [products, setProducts] = useState([]);
@@ -121,12 +127,12 @@ export function useProductsByCategory(category, filters = {}, immediate = true) 
 }
 
 /**
- * Fetch a single product by category + code.
- * Backend route: GET /api/products/:category/:code
+- Fetch a single product by category + code.
+- Backend route: GET /api/products/:category/:code
  *
- * @param {String}  category  watches | clothes | bags | perfumes
- * @param {String}  code      Product code e.g. "CK-WATCH-001-M"
- * @param {Boolean} immediate Fetch on mount
+- @param {String}  category  watches | clothes | bags | perfumes
+- @param {String}  code      Product code e.g. "CK-WATCH-001-M"
+- @param {Boolean} immediate Fetch on mount
  */
 export function useProduct(category, code, immediate = true) {
   const [product, setProduct] = useState(null);
@@ -157,8 +163,8 @@ export function useProduct(category, code, immediate = true) {
 }
 
 /**
- * Fetch orders list.
- * @param {Object} filters { userId, status, limit, offset }
+- Fetch orders list.
+- @param {Object} filters { userId, status, limit, offset }
  */
 export function useOrders(filters = {}) {
   const [orders, setOrders]   = useState([]);
@@ -188,8 +194,8 @@ export function useOrders(filters = {}) {
 }
 
 /**
- * Fetch a single order.
- * @param {String|Number} idOrOrderNumber
+- Fetch a single order.
+- @param {String|Number} idOrOrderNumber
  */
 export function useOrder(idOrOrderNumber) {
   const [order, setOrder]     = useState(null);

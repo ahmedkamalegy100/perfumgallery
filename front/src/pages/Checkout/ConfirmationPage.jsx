@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { FaCheckCircle, FaTimesCircle, FaBox, FaMapMarkerAlt, FaCreditCard, FaEnvelope, FaShoppingBag, FaTelegram } from "react-icons/fa";
 
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL || "https://api.perfumgallery.com/api";
 
 // Card payments: the customer comes back from the payment page with only ?order=<id>.
 // This turns the saved order into the same data shape the page already uses.

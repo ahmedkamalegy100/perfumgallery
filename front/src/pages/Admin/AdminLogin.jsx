@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaUser, FaLock, FaEye, FaEyeSlash } from "react-icons/fa";
 import { useAuth } from "../../context/AuthContext";
+import { API_BASE_URL } from "../../services/api";
 
 const AdminLogin = () => {
   const [email, setEmail] = useState("");
@@ -21,7 +22,7 @@ const AdminLogin = () => {
 
     try {
       // 🔐 SECURE: Call backend API for authentication
-      const response = await fetch('http://localhost:5000/api/admin/login', {
+      const response = await fetch(`${API_BASE_URL}/admin/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -164,7 +165,7 @@ const AdminLogin = () => {
 
         {/* Footer */}
         <p className="text-center text-sm text-gray-600 dark:text-gray-400 mt-6">
-          &copy; 2026 Selection Admin. All rights reserved.
+          © 2026 Selection Admin. All rights reserved.
         </p>
       </div>
     </div>

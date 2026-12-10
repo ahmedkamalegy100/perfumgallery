@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { FaUser, FaPlus, FaEdit, FaTrash, FaKey, FaEye, FaEyeSlash } from "react-icons/fa";
 import { useAuth } from "../../context/AuthContext";
+import { API_BASE_URL } from "../../services/api";
 
 const AdminManagement = () => {
   const [admins, setAdmins] = useState([]);
@@ -40,7 +41,7 @@ const AdminManagement = () => {
       setLoading(true);
       const token = user?.token;
 
-      const response = await fetch('http://localhost:5000/api/admin/admins', {
+      const response = await fetch(`${API_BASE_URL}/admin/admins`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -70,7 +71,7 @@ const AdminManagement = () => {
     try {
       const token = user?.token;
 
-      const response = await fetch('http://localhost:5000/api/admin/admins', {
+      const response = await fetch(`${API_BASE_URL}/admin/admins`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -101,7 +102,7 @@ const AdminManagement = () => {
     try {
       const token = user?.token;
 
-      const response = await fetch(`http://localhost:5000/api/admin/admins/${selectedAdmin.id}`, {
+      const response = await fetch(`${API_BASE_URL}/admin/admins/${selectedAdmin.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -148,7 +149,7 @@ const AdminManagement = () => {
     try {
       const token = user?.token;
 
-      const response = await fetch(`http://localhost:5000/api/admin/admins/${selectedAdmin.id}/password`, {
+      const response = await fetch(`${API_BASE_URL}/admin/admins/${selectedAdmin.id}/password`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -184,7 +185,7 @@ const AdminManagement = () => {
     try {
       const token = user?.token;
 
-      const response = await fetch(`http://localhost:5000/api/admin/admins/${admin.id}`, {
+      const response = await fetch(`${API_BASE_URL}/admin/admins/${admin.id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`

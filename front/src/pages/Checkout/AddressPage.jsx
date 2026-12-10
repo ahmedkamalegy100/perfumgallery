@@ -48,7 +48,7 @@ const AddressPage = () => {
   };
 
   const subtotal = cart.reduce((sum, item) => {
-    const price = parseFloat(item.price.replace(/[^0-9.-]+/g, ""));
+    const price = parseFloat(String(item.price || 0).replace(/[^0-9.-]+/g, "")) || 0;
     return sum + price * (item.quantity || 1);
   }, 0);
 
@@ -92,7 +92,7 @@ const AddressPage = () => {
           {/* ── LEFT: FORM ── */}
           <div className="lg:col-span-2 space-y-4 sm:space-y-6">
             {/* Support Card */}
-            <div className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 border-2 border-blue-200 dark:border-blue-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-sm">
+            <div className="bg-linear-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 border-2 border-blue-200 dark:border-blue-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-sm">
               <div className="flex items-center gap-3 sm:gap-4">
                 <div className="bg-blue-600 dark:bg-blue-500 p-3 sm:p-4 rounded-full shrink-0">
                   <FaHeadset className="text-white text-lg sm:text-2xl" />
@@ -196,7 +196,7 @@ const AddressPage = () => {
           {/* ── RIGHT: ORDER SUMMARY ── */}
           <div className="lg:col-span-1">
             <div className="sticky top-24 space-y-4 sm:space-y-6">
-              <div className="bg-gradient-to-br from-gray-900 to-gray-800 dark:from-gray-800 dark:to-gray-900 rounded-xl sm:rounded-2xl shadow-2xl p-5 sm:p-8 text-white">
+              <div className="bg-linear-to-br from-gray-900 to-gray-800 dark:from-gray-800 dark:to-gray-900 rounded-xl sm:rounded-2xl shadow-2xl p-5 sm:p-8 text-white">
                 <h2 className="text-lg sm:text-2xl font-bold mb-4 sm:mb-6 flex items-center gap-2">
                   <FaLock className="text-brand-yellow text-sm sm:text-base" />Order Summary
                 </h2>
