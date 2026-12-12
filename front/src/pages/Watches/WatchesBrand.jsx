@@ -88,11 +88,22 @@ const WatchesBrand = () => {
                         : <p className="text-red-400 text-xs mt-2">Out of Stock</p>
                       }
                     </div>
-                    <button
-                      onClick={() => navigate("/orders", { state: { product: { ...item, category: "watches" } } })}
-                      className="bg-white text-black px-5 py-2 rounded-full text-sm font-medium hover:opacity-90">
-                      {item.stock > 0 ? "Shop Now" : "Out of Stock"}
-                    </button>
+                    <div className="flex flex-col items-center">
+                      <button
+                        onClick={() => navigate("/orders", { state: { product: { ...item, category: "watches" } } })}
+                        className="w-full bg-white text-black px-5 py-2 rounded-full text-sm font-medium hover:opacity-90">
+                        {item.stock > 0 ? "Shop Now" : "Out of Stock"}
+                      </button>
+                      {item.code && (
+                        <Link
+                          to={`/product/watches/${encodeURIComponent(item.code)}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="mx-auto mt-2 inline-flex items-center justify-center border border-gray-300 dark:border-gray-600 px-4 py-2 rounded-full text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+                        >
+                          View Details
+                        </Link>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>

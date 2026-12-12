@@ -10,7 +10,8 @@ import { formatPrice } from "../../utils/formatPrice";
 
 //FOR EGP price formatting//
 
-
+const slugifyBrand = (brand) =>
+  brand?.toLowerCase().trim().replace(/\s+/g, "-") || "unknown";
 
 const Perfumes = ({ title = "Perfume Collection", autoplayDelay = 3500, gender = "women" }) => {
   const [activeIndex, setActiveIndex] = useState(null);
@@ -102,7 +103,7 @@ const Perfumes = ({ title = "Perfume Collection", autoplayDelay = 3500, gender =
         {/* Bold Card Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 md:gap-8 mb-20">
           {perfumesData.slice(0, 8).map((perfume, index) => {
-            const routeName = perfume.brand?.toLowerCase() || "unknown";
+            const routeName = slugifyBrand(perfume.brand);
             const isActive = activeIndex === index;
 
             return (
@@ -219,15 +220,27 @@ const Perfumes = ({ title = "Perfume Collection", autoplayDelay = 3500, gender =
                       </p>
                     </div>
 
-                    {/* CTA Button */}
-                    <Link
-                      to={`/${gender}/perfumes/${routeName}`}
-                      className="block w-full"
-                    >
-                      <div className="w-full py-4 bg-linear-to-r from-blue-500 via-indigo-500 to-violet-500 text-white text-center text-sm font-black rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 uppercase tracking-wider">
-                        Explore Now
-                      </div>
-                    </Link>
+                    {/* CTA Buttons */}
+                    <div className="flex flex-col items-center gap-2.5 w-full">
+                      <Link
+                        to={`/${gender}/perfumes/${routeName}`}
+                        className="block w-full"
+                      >
+                        <div className="w-full py-4 bg-linear-to-r from-blue-500 via-indigo-500 to-violet-500 text-white text-center text-sm font-black rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 uppercase tracking-wider">
+                          Explore Now
+                        </div>
+                      </Link>
+
+                      {perfume.code && (
+                        <Link
+                          to={`/product/perfumes/${encodeURIComponent(perfume.code)}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="mx-auto inline-flex items-center justify-center border border-gray-300 dark:border-gray-600 px-4 py-2 rounded-full text-sm font-medium text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+                        >
+                          View Details
+                        </Link>
+                      )}
+                    </div>
                   </div>
 
                   {/* Corner Accent */}
@@ -258,7 +271,7 @@ const Perfumes = ({ title = "Perfume Collection", autoplayDelay = 3500, gender =
             {uniquePerfumeBrands.map((brand, index) => (
               <Link
                 key={brand}
-                to={`/${gender}/perfumes/${brand}`}
+                to={`/${gender}/perfumes/${slugifyBrand(brand)}`}
                 data-aos="flip-up"
                 data-aos-delay={index * 60}
                 onMouseEnter={() => setActiveBrand(brand)}

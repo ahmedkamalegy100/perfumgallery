@@ -130,14 +130,14 @@ const Footer = () => {
         {/* Bottom bar */}
         <div className="footer-bottom">
           <p>© {new Date().getFullYear()} BRANDATY. All rights reserved.</p>
-          {/* <div className="mt-3">
+           <div className="mt-3">
             <Link
               to="/admin/login"
               className="footer-admin-dot"
               aria-label="Admin Portal"
               title="Admin Access"
             />
-          </div>*/}
+          </div>*/
         </div>
       </div>
     </footer>

@@ -130,7 +130,7 @@ const ClothesBrand = () => {
                  * if we're toggling the card, not clicking the button.
                  */
                 onTouchEnd={(e) => {
-                  if (e.target.closest('button')) return; // let button handle itself
+                  if (e.target.closest('button') || e.target.closest('a')) return;
                   e.preventDefault();
                   setFlippedCode(isFlipped ? null : item.code);
                 }}
@@ -180,13 +180,24 @@ const ClothesBrand = () => {
                           : <p className="text-red-400 text-xs mt-2">Out of Stock</p>
                         }
                       </div>
-                      <button
-                        onClick={() => navigate("/orders", { state: { product: { ...item, category: "clothes" } } })}
-                        className="cb-back__btn"
-                        type="button"
-                      >
-                        {item.stock > 0 ? "Shop Now" : "Out of Stock"}
-                      </button>
+                      <div className="flex flex-col items-center gap-2 w-full">
+                        <button
+                          onClick={() => navigate("/orders", { state: { product: { ...item, category: "clothes" } } })}
+                          className="cb-back__btn w-full"
+                          type="button"
+                        >
+                          {item.stock > 0 ? "Shop Now" : "Out of Stock"}
+                        </button>
+                        {item.code && (
+                          <Link
+                            to={`/product/clothes/${encodeURIComponent(item.code)}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="mx-auto inline-flex items-center justify-center bg-white/90 text-black px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium hover:bg-white transition"
+                          >
+                            View Details
+                          </Link>
+                        )}
+                      </div>
                     </div>
                   </div>
 

@@ -47,6 +47,7 @@ const PerfumesBrand = () => {
 
   const handleCardTouch = useCallback(
     (e, code) => {
+      if (e.target.closest("button") || e.target.closest("a")) return;
       e.preventDefault();
       isTouchRef.current = true;
       toggleFlip(code);
@@ -249,25 +250,36 @@ const PerfumesBrand = () => {
                         </p>
                       </div>
 
-                      <button
-                        onClick={() =>
-                          navigate("/orders", {
-                            state: {
-                              product: { ...perfume, category: "perfumes" },
-                            },
-                          })
-                        }
-                        aria-label={
-                          perfume.stock > 0
-                            ? `Buy ${perfume.name}`
-                            : `${perfume.name} is out of stock — get notified`
-                        }
-                        className={`pb-card__buy-btn${
-                          perfume.stock === 0 ? " pb-card__buy-btn--out-of-stock" : ""
-                        }`}
-                      >
-                        {perfume.stock > 0 ? "Shop Now" : "Out of Stock"}
-                      </button>
+                      <div className="flex flex-col items-center gap-2 w-full">
+                        <button
+                          onClick={() =>
+                            navigate("/orders", {
+                              state: {
+                                product: { ...perfume, category: "perfumes" },
+                              },
+                            })
+                          }
+                          aria-label={
+                            perfume.stock > 0
+                              ? `Buy ${perfume.name}`
+                              : `${perfume.name} is out of stock — get notified`
+                          }
+                          className={`pb-card__buy-btn w-full${
+                            perfume.stock === 0 ? " pb-card__buy-btn--out-of-stock" : ""
+                          }`}
+                        >
+                          {perfume.stock > 0 ? "Shop Now" : "Out of Stock"}
+                        </button>
+                        {perfume.code && (
+                          <Link
+                            to={`/product/perfumes/${encodeURIComponent(perfume.code)}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="mx-auto inline-flex items-center justify-center bg-white/90 text-black px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium hover:bg-white transition"
+                          >
+                            View Details
+                          </Link>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>

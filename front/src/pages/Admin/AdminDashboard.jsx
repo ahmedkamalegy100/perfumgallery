@@ -16,6 +16,7 @@ import {
   deleteProduct,
   restockProduct,
   uploadImage as uploadProductImage,
+  uploadMultipleImages,
   getNotifyRequests,
   deleteNotifyRequest,
 } from "../../services/api";
@@ -432,13 +433,15 @@ const WhatsAppQueueModal = ({ data, onClose }) => {
 const AddProductTab = ({ onProductAdded }) => {
   const [formData, setFormData] = useState({
     code: '', name: '', brand: '', gender: 'men', category: 'watches',
-    price: '', stock: '', description: '', image_front: '', image_back: ''
+    price: '', stock: '', description: '', image_front: '', image_back: '', images: []
   });
   const [uploading, setUploading] = useState(false);
   const [frontImageFile, setFrontImageFile] = useState(null);
   const [backImageFile, setBackImageFile] = useState(null);
   const [frontPreview, setFrontPreview] = useState('');
   const [backPreview, setBackPreview] = useState('');
+  const [galleryFiles, setGalleryFiles] = useState([]);
+  const [galleryPreviews, setGalleryPreviews] = useState([]);
 
   const handleFileChange = (e, type) => {
     const file = e.target.files[0];
@@ -453,9 +456,63 @@ const AddProductTab = ({ onProductAdded }) => {
     reader.readAsDataURL(file);
   };
 
+  const handleGalleryFilesChange = (e) => {
+    const selectedFiles = Array.from(e.target.files || []);
+    if (selectedFiles.length === 0) return;
+
+    const validFiles = [];
+    for (const file of selectedFiles) {
+      if (!file.type.startsWith('image/')) {
+        alert(`❌ "${file.name}" is not an image file!`);
+        continue;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        alert(`❌ "${file.name}" exceeds the 5MB size limit!`);
+        continue;
+      }
+      validFiles.push(file);
+    }
+
+    if (validFiles.length === 0) return;
+
+    Promise.all(
+      validFiles.map(
+        (file) =>
+          new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve({ file, preview: reader.result });
+            reader.readAsDataURL(file);
+          })
+      )
+    ).then((items) => {
+      setGalleryFiles((prev) => [...prev, ...items.map((item) => item.file)]);
+      setGalleryPreviews((prev) => [...prev, ...items.map((item) => item.preview)]);
+    });
+
+    e.target.value = '';
+  };
+
+  const removeGalleryImage = (indexToRemove) => {
+    setGalleryFiles((prev) => prev.filter((_, idx) => idx !== indexToRemove));
+    setGalleryPreviews((prev) => prev.filter((_, idx) => idx !== indexToRemove));
+  };
+
   const removeImage = (type) => {
     if (type === 'front') { setFrontImageFile(null); setFrontPreview(''); setFormData(prev => ({ ...prev, image_front: '' })); }
     else { setBackImageFile(null); setBackPreview(''); setFormData(prev => ({ ...prev, image_back: '' })); }
+  };
+
+  const resetFormState = () => {
+    setFormData({
+      code: '', name: '', brand: '', gender: 'men', category: 'watches',
+      price: '', stock: '', description: '', image_front: '', image_back: '', images: []
+    });
+    setFrontImageFile(null);
+    setBackImageFile(null);
+    setFrontPreview('');
+    setBackPreview('');
+    setGalleryFiles([]);
+    setGalleryPreviews([]);
   };
 
   const handleSubmit = async (e) => {
@@ -467,16 +524,26 @@ const AddProductTab = ({ onProductAdded }) => {
       const frontImageUrl = await uploadProductImage(frontImageFile);
       let backImageUrl = '';
       if (backImageFile) backImageUrl = await uploadProductImage(backImageFile);
+
+      let uploadedGalleryUrls = [];
+      if (galleryFiles.length > 0) {
+        uploadedGalleryUrls = await uploadMultipleImages(galleryFiles);
+      }
+
+      const combinedImages = Array.from(
+        new Set([frontImageUrl, backImageUrl, ...uploadedGalleryUrls].filter(Boolean))
+      );
+
       const data = await createProduct(formData.category, {
         code: formData.code, name: formData.name, brand: formData.brand,
         gender: formData.gender, price: parseFloat(formData.price),
         stock: parseInt(formData.stock) || 0, description: formData.description,
-        image_front: frontImageUrl, image_back: backImageUrl
+        image_front: frontImageUrl, image_back: backImageUrl,
+        images: combinedImages
       });
       if (data.success) {
         alert('✅ Product added successfully!');
-        setFormData({ code: '', name: '', brand: '', gender: 'men', category: 'watches', price: '', stock: '', description: '', image_front: '', image_back: '' });
-        setFrontImageFile(null); setBackImageFile(null); setFrontPreview(''); setBackPreview('');
+        resetFormState();
         onProductAdded();
       } else { alert(`❌ Error: ${data.message}`); }
     } catch (error) {
@@ -619,13 +686,61 @@ const AddProductTab = ({ onProductAdded }) => {
           </div>
         </div>
 
+        {/* Additional Gallery Images */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            Additional Gallery Images <span className="text-xs text-gray-400">(Optional, Multiple files, Max 5MB each)</span>
+          </label>
+          <label className="flex flex-col items-center justify-center w-full py-6 px-4 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-blue-500 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+            <FaUpload className="text-2xl sm:text-3xl text-gray-400 mb-2" />
+            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 text-center">
+              <span className="font-semibold">Click to select multiple gallery photos</span>
+            </p>
+            <p className="text-xs text-gray-400 mt-1">PNG, JPG, WEBP (MAX. 5MB each)</p>
+            <input
+              type="file"
+              multiple
+              className="hidden"
+              accept="image/*"
+              onChange={handleGalleryFilesChange}
+            />
+          </label>
+
+          {galleryPreviews.length > 0 && (
+            <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {galleryPreviews.map((src, idx) => (
+                <div
+                  key={`${galleryFiles[idx]?.name || 'img'}-${idx}`}
+                  className="relative border border-gray-200 dark:border-gray-600 rounded-lg p-1.5 bg-gray-50 dark:bg-gray-700"
+                >
+                  <img
+                    src={src}
+                    alt={`Gallery preview ${idx + 1}`}
+                    className="w-full h-28 object-cover rounded-md"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeGalleryImage(idx)}
+                    className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full hover:bg-red-600 transition-colors shadow"
+                    title="Remove image"
+                  >
+                    <FaTimes className="text-xs" />
+                  </button>
+                  <p className="text-[11px] text-gray-500 dark:text-gray-300 mt-1 truncate">
+                    {galleryFiles[idx]?.name || `Image ${idx + 1}`}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
         {/* Buttons */}
         <div className="flex flex-col sm:flex-row justify-end gap-3">
           <button type="button" disabled={uploading}
             onClick={() => {
               if (window.confirm('Reset the form?')) {
-                setFormData({ code: '', name: '', brand: '', gender: 'men', category: 'watches', price: '', stock: '', description: '', image_front: '', image_back: '' });
-                setFrontImageFile(null); setBackImageFile(null); setFrontPreview(''); setBackPreview('');
+                resetFormState();
               }
             }}
             className="w-full sm:w-auto px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-lg font-semibold transition-colors text-sm sm:text-base disabled:opacity-50">

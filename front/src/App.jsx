@@ -22,6 +22,7 @@ import WatchesBrand from "./pages/Watches/WatchesBrand.jsx";
 import ClothesBrand from "./pages/Clothes/ClothesBrand.jsx";
 //import BagsBrand from "./pages/Bags/BagsBrand.jsx";
 import PerfumeBrand from "./pages/Perfumes/PerfumesBrand.jsx";
+import ProductPage from "./pages/Product/ProductPages.jsx";
 
 // Landing Pages
 import Women from "./pages/Women/Women.jsx";
@@ -129,6 +130,12 @@ function AppContent() {
                 </div>
               </>
             }
+          />
+
+          {/* PRODUCT DETAIL PAGE */}
+          <Route
+            path="/product/:category/:code"
+            element={<div className="page-top-offset"><ProductPage /></div>}
           />
 
           {/* CATEGORY LANDING PAGES - WOMEN */}

@@ -1,9 +1,29 @@
 // src/pages/Orders/Orders.jsx - FULLY RESPONSIVE
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { FaMinus, FaPlus, FaBell } from "react-icons/fa6";
 import { IoIosStar } from "react-icons/io";
 import { useCart } from "../../context/CartContext";
+
+const PLACEHOLDER_IMAGE = "/assets/placeholder/placeholder-1.png";
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
+
+const resolveImageUrl = (imgPath) => {
+  if (!imgPath || typeof imgPath !== "string") return "";
+  if (/^https?:\/\//i.test(imgPath)) return imgPath;
+  if (imgPath.startsWith("/uploads/")) return `${BACKEND_ORIGIN}${imgPath}`;
+  return imgPath;
+};
+
+const handleImageFallback = (e) => {
+  const img = e.currentTarget;
+  img.onerror = null;
+  if (!img.src.endsWith(PLACEHOLDER_IMAGE)) {
+    img.src = PLACEHOLDER_IMAGE;
+  }
+};
 
 const Orders = () => {
   const { state } = useLocation();
@@ -15,23 +35,35 @@ const Orders = () => {
   const demoProduct = {
     id: "demo-001", name: "Sample Product", title: "Sample Product", brand: "Demo Brand",
     price: "$0", rating: 90, stars: 4.5, size: "One Size", color: "Black",
-    image_front: "/assets/placeholder/placeholder-1.png", stock: 10,
+    image_front: PLACEHOLDER_IMAGE, stock: 10,
     features: ["Premium quality", "Secure packaging", "30-day returns"],
     description: "This is a demo product.",
   };
 
   const p = product || demoProduct;
 
-  const images = (() => {
-    if (Array.isArray(p.images) && p.images.length) return p.images;
-    const frontImage = p.image_front || p.imageFront;
-    return frontImage ? [frontImage] : ["/assets/placeholder/placeholder-1.png"];
-  })();
+  const rawImages = Array.isArray(p.images) && p.images.length
+    ? p.images
+    : Array.isArray(p.gallery) && p.gallery.length
+      ? p.gallery
+      : [p.image_front, p.imageFront, p.image_back, p.imageBack].filter(Boolean);
+
+  const resolved = rawImages.map(resolveImageUrl).filter(Boolean);
+  const images = resolved.length ? resolved : [PLACEHOLDER_IMAGE];
 
   const [selectedImage, setSelectedImage] = useState(images[0]);
   const [quantity, setQuantity] = useState(1);
   const [size, setSize] = useState(p.size ?? "One Size");
   const [color, setColor] = useState(p.color ?? (p.colors ? p.colors[0] : "Default"));
+
+  useEffect(() => {
+    setSelectedImage(images[0]);
+    setQuantity(1);
+    setSize(p.size ?? "One Size");
+    setColor(p.color ?? (p.colors ? p.colors[0] : "Default"));
+  }, [p.id, p.code, images.join("|")]);
+
+  const activeImageSrc = images.includes(selectedImage) ? selectedImage : images[0];
 
   const stock = p.stock ?? 10;
   const isOutOfStock = stock === 0;
@@ -43,13 +75,13 @@ const Orders = () => {
 
   const handleAddToCart = () => {
     if (isOutOfStock) { alert("Sorry, this item is out of stock!"); return; }
-    addToCart({ ...p, image: selectedImage, image_front: selectedImage }, quantity, size, color);
+    addToCart({ ...p, image: activeImageSrc, image_front: activeImageSrc }, quantity, size, color);
     navigate("/cart");
   };
 
   const handleBuyNow = () => {
     if (isOutOfStock) { alert("Sorry, this item is out of stock!"); return; }
-    addToCart({ ...p, image: selectedImage, image_front: selectedImage }, quantity, size, color);
+    addToCart({ ...p, image: activeImageSrc, image_front: activeImageSrc }, quantity, size, color);
     navigate("/checkout/address");
   };
 
@@ -82,9 +114,12 @@ const Orders = () => {
                 </div>
               )}
               <div className="relative w-full overflow-hidden" style={{ paddingBottom: "75%" }}>
-                <img src={selectedImage} alt={p.title || p.name}
+                <img
+                  src={activeImageSrc}
+                  alt={p.title || p.name}
                   className="absolute inset-0 w-full! h-full! object-contain! bg-gray-50 dark:bg-gray-900 p-3 sm:p-4"
-                  onError={(e) => { e.target.src = "/assets/placeholder/placeholder-1.png"; }} />
+                  onError={handleImageFallback}
+                />
               </div>
             </div>
 
@@ -92,12 +127,22 @@ const Orders = () => {
             {images.length > 1 && (
               <div className="flex gap-2 sm:gap-3 mt-3 sm:mt-4 overflow-x-auto pb-1">
                 {images.map((img, i) => (
-                  <button key={i} onClick={() => setSelectedImage(img)}
+                  <button
+                    key={`${img}-${i}`}
+                    type="button"
+                    onClick={() => setSelectedImage(img)}
                     className={`border rounded-lg sm:rounded-xl h-14 w-14 sm:h-20 sm:w-20 shrink-0 overflow-hidden transition-all ${
-                      selectedImage === img ? "ring-2 ring-yellow-400 border-yellow-400" : "border-gray-200 dark:border-gray-600 hover:border-gray-400"
-                    }`}>
-                    <img src={img} alt={`view ${i + 1}`} className="w-full h-full object-cover"
-                      onError={(e) => { e.target.src = "/assets/placeholder/placeholder-1.png"; }} />
+                      activeImageSrc === img
+                        ? "ring-2 ring-yellow-400 border-yellow-400"
+                        : "border-gray-200 dark:border-gray-600 hover:border-gray-400"
+                    }`}
+                  >
+                    <img
+                      src={img}
+                      alt={`view ${i + 1}`}
+                      className="w-full h-full object-cover"
+                      onError={handleImageFallback}
+                    />
                   </button>
                 ))}
               </div>

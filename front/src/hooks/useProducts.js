@@ -30,6 +30,22 @@ const normalizeProduct = (p) => {
   const imageFront = fixAsset(p.image_front || p.imageFront || null);
   const imageBack  = fixAsset(p.image_back  || p.imageBack  || null);
 
+  let extraImages = [];
+  if (Array.isArray(p.images)) {
+    extraImages = p.images;
+  } else if (typeof p.images === 'string' && p.images.trim()) {
+    try {
+      const parsed = JSON.parse(p.images);
+      if (Array.isArray(parsed)) extraImages = parsed;
+    } catch {
+      extraImages = [p.images];
+    }
+  }
+
+  const gallery = Array.from(
+    new Set([imageFront, imageBack, ...extraImages.map(fixAsset)].filter(Boolean))
+  );
+
   return {
     ...p,
 
@@ -41,6 +57,7 @@ const normalizeProduct = (p) => {
     image_back:  imageBack,
     imageFront,
     imageBack,
+    gallery,
 
     // Normalize price to a display string
     price: p.price?.toString().startsWith('$')

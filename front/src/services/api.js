@@ -104,7 +104,7 @@ export async function getProduct(category, code) {
 /**
 - Create a new product (Admin)
 - @param {String} category
-- @param {Object} productData - { code, name, brand, gender, price, stock, description, image_front, image_back }
+- @param {Object} productData - { code, name, brand, gender, price, stock, description, image_front, image_back, images }
  */
 export async function createProduct(category, productData) {
   return fetchAPI(`/products/${category}`, {
@@ -189,6 +189,35 @@ export async function uploadImage(file) {
   }
 
   return data.imageUrl;
+}
+
+/**
+- Upload multiple product images (Admin)
+- ⚠️ Does NOT use fetchAPI — multipart/form-data must not have Content-Type set manually
+- @param {FileList|File[]} files
+- @returns {Promise<string[]>} Array of relative image URLs (e.g. ["/uploads/products/..."])
+ */
+export async function uploadMultipleImages(files) {
+  const fileArray = Array.from(files || []);
+  if (fileArray.length === 0) return [];
+
+  const formData = new FormData();
+  fileArray.forEach((file) => {
+    formData.append('images', file);
+  });
+
+  const response = await fetch(`${API_BASE_URL}/upload/multiple`, {
+    method: 'POST',
+    body: formData,
+  });
+
+  const data = await response.json();
+
+  if (!response.ok || !Array.isArray(data.images)) {
+    throw new Error(data.message || 'Multiple image upload failed');
+  }
+
+  return data.images.map((img) => img.url).filter(Boolean);
 }
 
 /**
@@ -366,6 +395,7 @@ export default {
   updateStock,
   restockProduct,
   uploadImage,
+  uploadMultipleImages,
   getProductStats,
   createOrder,
   getOrders,

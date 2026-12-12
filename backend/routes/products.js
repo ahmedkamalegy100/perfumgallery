@@ -49,6 +49,44 @@ const sortProductsNewestFirst = (items) => {
   });
 };
 
+// Helper to normalize images input into a clean array of non-empty strings
+const normalizeImagesArray = (imagesInput) => {
+  if (!imagesInput) return [];
+
+  let candidateArray = [];
+  if (Array.isArray(imagesInput)) {
+    candidateArray = imagesInput;
+  } else if (typeof imagesInput === 'string') {
+    const trimmed = imagesInput.trim();
+    if (!trimmed) return [];
+    try {
+      const parsed = JSON.parse(trimmed);
+      candidateArray = Array.isArray(parsed) ? parsed : [trimmed];
+    } catch {
+      candidateArray = [trimmed];
+    }
+  }
+
+  return candidateArray
+    .filter((item) => typeof item === 'string' && item.trim() !== '')
+    .map((item) => item.trim());
+};
+
+// Helper to serialize images array for MySQL storage (returns null when empty)
+const serializeImagesForDb = (imagesInput) => {
+  const normalized = normalizeImagesArray(imagesInput);
+  return normalized.length > 0 ? JSON.stringify(normalized) : null;
+};
+
+// Helper to attach parsed images array onto a product row
+const formatProductRow = (row) => {
+  if (!row) return row;
+  return {
+    ...row,
+    images: normalizeImagesArray(row.images)
+  };
+};
+
 // @route   GET /api/products
 // @desc    Get all products from all categories with filters
 // @access  Public
@@ -108,7 +146,7 @@ router.get('/', async (req, res) => {
       params.push(safeLimit, safeOffset);
 
       const [results] = await promisePool.query(query, params);
-      products = sortProductsNewestFirst(results);
+      products = sortProductsNewestFirst(results).map(formatProductRow);
     } else {
       const queries = ALLOWED_CATEGORIES.map((cat) => {
         let query = `SELECT *, '${cat}' as category FROM ${cat} WHERE 1=1`;
@@ -152,7 +190,9 @@ router.get('/', async (req, res) => {
       );
 
       products = results.flatMap(([rows]) => rows);
-      products = sortProductsNewestFirst(products).slice(safeOffset, safeOffset + safeLimit);
+      products = sortProductsNewestFirst(products)
+        .slice(safeOffset, safeOffset + safeLimit)
+        .map(formatProductRow);
     }
 
     res.json({
@@ -218,7 +258,7 @@ router.get('/category/:category', async (req, res) => {
     params.push(safeLimit, safeOffset);
 
     const [rows] = await promisePool.query(query, params);
-    const products = sortProductsNewestFirst(rows);
+    const products = sortProductsNewestFirst(rows).map(formatProductRow);
 
     res.json({
       success: true,
@@ -263,9 +303,32 @@ router.get('/:category/:code', async (req, res) => {
       });
     }
 
+    const rawProduct = products[0];
+    let parsedImages = [];
+
+    if (Array.isArray(rawProduct.images)) {
+      parsedImages = rawProduct.images;
+    } else if (typeof rawProduct.images === 'string' && rawProduct.images.trim()) {
+      try {
+        const parsed = JSON.parse(rawProduct.images);
+        if (Array.isArray(parsed)) {
+          parsedImages = parsed;
+        }
+      } catch {
+        parsedImages = [rawProduct.images];
+      }
+    }
+
+    parsedImages = parsedImages
+      .filter((item) => typeof item === 'string' && item.trim() !== '')
+      .map((item) => item.trim());
+
     res.json({
       success: true,
-      product: products[0]
+      product: {
+        ...rawProduct,
+        images: parsedImages
+      }
     });
   } catch (error) {
     console.error('Get product error:', error);
@@ -327,7 +390,7 @@ router.post('/:category', async (req, res) => {
         description || null,
         image_front || null,
         image_back || null,
-        images ? JSON.stringify(images) : null,
+        serializeImagesForDb(images),
         sizes ? JSON.stringify(sizes) : null,
         colors ? JSON.stringify(colors) : null,
         features ? JSON.stringify(features) : null
@@ -344,7 +407,7 @@ router.post('/:category', async (req, res) => {
     res.status(201).json({
       success: true,
       message: 'Product created successfully',
-      product: products[0]
+      product: formatProductRow(products[0])
     });
   } catch (error) {
     console.error('Create product error:', error);
@@ -389,6 +452,8 @@ router.put('/:category/:code', async (req, res) => {
       });
     }
 
+    const serializedImages = images !== undefined ? serializeImagesForDb(images) : null;
+
     await promisePool.query(
       `UPDATE ${tableName} SET
         name = COALESCE(?, name),
@@ -408,7 +473,7 @@ router.put('/:category/:code', async (req, res) => {
       [
         name, brand, gender, price, stock,
         description, image_front, image_back,
-        images ? JSON.stringify(images) : null,
+        serializedImages,
         sizes ? JSON.stringify(sizes) : null,
         colors ? JSON.stringify(colors) : null,
         features ? JSON.stringify(features) : null,
@@ -424,7 +489,7 @@ router.put('/:category/:code', async (req, res) => {
     res.json({
       success: true,
       message: 'Product updated successfully',
-      product: products[0]
+      product: formatProductRow(products[0])
     });
   } catch (error) {
     console.error('Update product error:', error);
@@ -520,7 +585,7 @@ router.patch('/:category/:code/stock', async (req, res) => {
     res.json({
       success: true,
       message: 'Stock updated successfully',
-      product: products[0]
+      product: formatProductRow(products[0])
     });
   } catch (error) {
     console.error('Update stock error:', error);
