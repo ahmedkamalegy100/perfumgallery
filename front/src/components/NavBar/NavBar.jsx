@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { IoMdSearch, IoMdClose, IoMdMenu } from "react-icons/io";
 import { FaCaretDown, FaCartShopping } from "react-icons/fa6";
@@ -70,16 +70,143 @@ const MenLinks = {
   ],
 };
 
+// ── Route lookup for direct search navigation ──────────────
+const normalizeTerm = (str = "") =>
+  str
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+const BRAND_ALIASES = {
+  "emporio armani": ["emporio armani"],
+  "armani exchange": ["armani exchange", "ax"],
+  guess: ["guess"],
+  boss: ["boss", "hugo boss"],
+  mk: ["mk", "michael kors"],
+  cavalli: ["cavalli", "roberto cavalli"],
+  "dolce gabbana": ["dolce gabbana", "dolce and gabbana", "d g", "dg"],
+  valentino: ["valentino"],
+  armani: ["armani", "giorgio armani"],
+  dior: ["dior", "christian dior"],
+  chanel: ["chanel"],
+  oud: ["oud"],
+};
+
+const buildDirectRoutes = () => {
+  const routes = [
+    { terms: ["home", "/"], path: "/" },
+    { terms: ["contact", "contact us", "support"], path: "/contact" },
+    { terms: ["cart", "bag", "checkout"], path: "/cart" },
+    { terms: ["women", "woman", "ladies"], path: "/women" },
+    { terms: ["men", "man", "gentlemen"], path: "/men" },
+    { terms: ["watches", "watch"], path: "/watches" },
+    { terms: ["clothes", "clothing", "apparel"], path: "/clothes" },
+    { terms: ["perfumes", "perfume", "fragrances", "fragrance"], path: "/perfumes" },
+  ];
+
+  const genderGroups = [
+    { gender: "women", aliases: ["women", "woman", "ladies"], data: WomenLinks },
+    { gender: "men",   aliases: ["men", "man", "gentlemen"],     data: MenLinks },
+  ];
+
+  for (const { aliases, data } of genderGroups) {
+    for (const [category, items] of Object.entries(data)) {
+      const catSingular = category.endsWith("s") ? category.slice(0, -1) : category;
+
+      for (const gAlias of aliases) {
+        routes.push({
+          terms: [`${gAlias} ${category}`, `${gAlias} ${catSingular}`],
+          path: `/${aliases[0]}/${category}`,
+        });
+      }
+
+      for (const item of items) {
+        const slug = item.link.split("/").pop();
+        const extraAliases = BRAND_ALIASES[slug] || [normalizeTerm(item.name)];
+        const terms = new Set([normalizeTerm(item.name), ...extraAliases]);
+
+        for (const alias of extraAliases) {
+          for (const gAlias of aliases) {
+            terms.add(`${gAlias} ${alias}`);
+            terms.add(`${gAlias} ${catSingular} ${alias}`);
+            terms.add(`${gAlias} ${category} ${alias}`);
+          }
+        }
+
+        routes.push({ terms: Array.from(terms), path: item.link });
+      }
+    }
+  }
+
+  return routes;
+};
+
+const DIRECT_ROUTES = buildDirectRoutes();
+
+const resolveSearchTarget = (rawQuery) => {
+  const q = normalizeTerm(rawQuery);
+  if (!q) return null;
+
+  // 1. Exact match on full route term
+  for (const route of DIRECT_ROUTES) {
+    if (route.terms.includes(q)) {
+      return route.path;
+    }
+  }
+
+  // 2. Prefix match when typing a known page/brand/category name
+  if (q.length >= 2) {
+    const prefixMatches = DIRECT_ROUTES.filter((route) =>
+      route.terms.some((term) => term.startsWith(q))
+    );
+    if (prefixMatches.length === 1) {
+      return prefixMatches[0].path;
+    }
+  }
+
+  // 3. Fallback to product search page
+  return `/search?q=${encodeURIComponent(rawQuery.trim())}`;
+};
+
 // ── Main NavBar ────────────────────────────────────────────
 const NavBar = ({ cartCount = 0 }) => {
   const location    = useLocation();
   const navigate    = useNavigate();
   const currentPath = location.pathname;
 
+  const urlSearchQuery = useMemo(() => {
+    if (currentPath !== "/search") return "";
+    return new URLSearchParams(location.search).get("q") ?? "";
+  }, [currentPath, location.search]);
+
   const [mobileMenuOpen,  setMobileMenuOpen]  = useState(false);
   const [mobileWomenOpen, setMobileWomenOpen] = useState(false);
   const [mobileMenOpen,   setMobileMenOpen]   = useState(false);
-  const [searchQuery,     setSearchQuery]     = useState("");
+  const [searchQuery,     setSearchQuery]     = useState(urlSearchQuery);
+
+  // Sync input when arriving on or leaving /search
+  useEffect(() => {
+    setSearchQuery(urlSearchQuery);
+  }, [urlSearchQuery]);
+
+  // Navigate automatically as the user types (debounced)
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+
+    const timer = setTimeout(() => {
+      const targetUrl  = resolveSearchTarget(trimmed);
+      const currentUrl = `${location.pathname}${location.search}`;
+
+      if (targetUrl && currentUrl !== targetUrl) {
+        const isSearchRoute = targetUrl.startsWith("/search");
+        navigate(targetUrl, { replace: isSearchRoute && currentPath === "/search" });
+      }
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery, navigate, location.pathname, location.search, currentPath]);
 
   // Close drawer on route change
   useEffect(() => {
@@ -132,11 +259,22 @@ const NavBar = ({ cartCount = 0 }) => {
     navigate("/cart");
   };
 
+  const handleSearchChange = (e) => {
+    const nextValue = e.target.value;
+    setSearchQuery(nextValue);
+
+    if (nextValue === "" && currentPath === "/search") {
+      navigate("/search", { replace: true });
+    }
+  };
+
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
-      setSearchQuery("");
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+    const targetUrl = resolveSearchTarget(trimmed);
+    if (targetUrl) {
+      navigate(targetUrl);
       closeMobileMenu();
     }
   };
@@ -232,7 +370,7 @@ const NavBar = ({ cartCount = 0 }) => {
                   type="search"
                   placeholder="Search..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={handleSearchChange}
                   className="nb-search-input"
                   aria-label="Search products"
                   autoComplete="off"
@@ -295,7 +433,7 @@ const NavBar = ({ cartCount = 0 }) => {
                   type="search"
                   placeholder="Search products..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={handleSearchChange}
                   className="nb-drawer-search-input"
                   aria-label="Search products"
                   autoComplete="off"
