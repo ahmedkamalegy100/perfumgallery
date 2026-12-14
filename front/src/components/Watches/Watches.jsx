@@ -7,7 +7,10 @@ import { useBrands } from "../../hooks/useBrands";
 // FOR EGP price formatting//
 import { formatPrice } from "../../utils/formatPrice";
 
+
 //FOR EGP price formatting//
+
+
 
 const Watches = ({ title = "Watch Collection", gender = "women" }) => {
   const [activeIndex, setActiveIndex] = useState(null);
@@ -201,25 +204,13 @@ const Watches = ({ title = "Watch Collection", gender = "women" }) => {
                       </div>
                     )}
 
-                    <div className="flex flex-col items-center gap-2 w-full">
-                      <Link
-                        to={`/${gender}/watches/${routeName}`}
-                        className="watches-card__cta w-full text-center"
-                        aria-label={`Explore ${watch.name ?? watch.brand ?? "watch"}`}
-                      >
-                        Explore Now
-                      </Link>
-
-                      {watch.code && (
-                        <Link
-                          to={`/product/watches/${encodeURIComponent(watch.code)}`}
-                          onClick={(e) => e.stopPropagation()}
-                          className="mx-auto inline-flex items-center justify-center border border-gray-300 dark:border-gray-600 px-4 py-2 rounded-full text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800 transition"
-                        >
-                          View Details
-                        </Link>
-                      )}
-                    </div>
+                    <Link
+                      to={`/${gender}/watches/${routeName}`}
+                      className="watches-card__cta"
+                      aria-label={`Explore ${watch.name ?? watch.brand ?? "watch"}`}
+                    >
+                      Explore Now
+                    </Link>
                   </div>
 
                   {/* Corner accent — fades in on active */}
