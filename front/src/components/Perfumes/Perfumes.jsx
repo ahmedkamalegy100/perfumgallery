@@ -113,8 +113,7 @@ const Perfumes = ({ title = "Perfume Collection", autoplayDelay = 3500, gender =
                 data-aos-delay={index * 80}
                 onMouseEnter={() => setActiveIndex(index)}
                 onMouseLeave={() => setActiveIndex(null)}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
+                onTouchEnd={() => {
                   setActiveIndex(activeIndex === index ? null : index);
                 }}
                 className="group"
@@ -276,8 +275,7 @@ const Perfumes = ({ title = "Perfume Collection", autoplayDelay = 3500, gender =
                 data-aos-delay={index * 60}
                 onMouseEnter={() => setActiveBrand(brand)}
                 onMouseLeave={() => setActiveBrand(null)}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
+                onTouchEnd={() => {
                   setActiveBrand(activeBrand === brand ? null : brand);
                 }}
                 className="group"
