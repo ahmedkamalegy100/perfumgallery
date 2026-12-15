@@ -9294,3 +9294,24 @@ iframe {
   text-wrap: balance;        /* evens out line lengths (falls back to normal wrapping) */
   overflow-wrap: anywhere;
 }
+
+/* =====================================================
+   MATCH CARD CORNERS ON PRODUCT IMAGES
+===================================================== */
+.watches-card__img-wrap,
+.clothes-card__img-wrap,
+.perf-card__img-wrap {
+  border-radius: clamp(0.75rem, 2vw, 1.5rem);
+  overflow: hidden;
+}
+
+.watches-card__img-inner,
+.clothes-card__img-inner,
+.perf-card__img-inner,
+.watches-card__img-wrap img,
+.clothes-card__img-wrap img,
+.perf-card__img-wrap img,
+.perfumes img {
+  border-radius: inherit;
+}
+

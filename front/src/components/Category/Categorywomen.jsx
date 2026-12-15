@@ -62,14 +62,14 @@ const CategoryWomen = () => {
   ];
 
   return (
-    <section className="cat-section bg-black overflow-hidden relative">
-      {/* Subtle obsidian grid background */}
+    <section className="cat-section bg-white dark:bg-black overflow-hidden relative transition-colors duration-300">
+      {/* Subtle grid background */}
       <div className="absolute inset-0 opacity-15 pointer-events-none" aria-hidden="true">
         <div
           className="absolute inset-0 animate-grid-drift"
           style={{
             backgroundImage:
-              "linear-gradient(rgba(148,163,184,0.14) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,0.14) 1px,transparent 1px)",
+              "linear-gradient(rgba(148,163,184,0.18) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,0.18) 1px,transparent 1px)",
             backgroundSize: "72px 72px",
           }}
         />
@@ -103,20 +103,20 @@ const CategoryWomen = () => {
             />
             <div className="relative">
               <h2
-                className="cat-heading font-semibold tracking-wide text-slate-100"
+                className="cat-heading font-semibold tracking-wide text-slate-900 dark:text-slate-100"
                 style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
               >
-                Women's <span className="text-amber-100/95">Collection</span>
+                Women's <span className="text-amber-700 dark:text-amber-100/95">Collection</span>
               </h2>
               <div className="flex items-center justify-center gap-3 mt-5 sm:mt-6">
                 <div
                   className="h-px w-14 xs:w-20 sm:w-24 animate-flow-line"
-                  style={{ background: "linear-gradient(to right, transparent, rgba(226,232,240,0.35))" }}
+                  style={{ background: "linear-gradient(to right, transparent, rgba(148,163,184,0.55))" }}
                 />
-                <div className="w-2 h-2 rounded-full bg-amber-200/80" />
+                <div className="w-2 h-2 rounded-full bg-amber-600/80 dark:bg-amber-200/80" />
                 <div
                   className="h-px w-14 xs:w-20 sm:w-24 animate-flow-line"
-                  style={{ background: "linear-gradient(to left, transparent, rgba(226,232,240,0.35))" }}
+                  style={{ background: "linear-gradient(to left, transparent, rgba(148,163,184,0.55))" }}
                 />
               </div>
             </div>
@@ -157,7 +157,7 @@ const CategoryWomen = () => {
                       : { transition: "all 0.3s ease" }
                   }
                 >
-                  {/* Card face */}
+                  {/* Card face (dark obsidian) */}
                   <div
                     className="relative h-full w-full rounded-3xl border border-white/10 group-hover:border-white/20 overflow-hidden transition-colors duration-300 flex flex-col justify-between px-5 py-6"
                     style={{
