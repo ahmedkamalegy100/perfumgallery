@@ -27,12 +27,6 @@ const WomenLinks = {
     { id: 3, name: "Valentino",       link: "/women/clothes/valentino" },
     { id: 4, name: "Armani",          link: "/women/clothes/armani" },
   ],
- /* bags: [
-    { id: 1, name: "Armani",          link: "/women/bags/armani" },
-    { id: 2, name: "Emporio Armani",  link: "/women/bags/emporio-armani" },
-    { id: 3, name: "Guess",           link: "/women/bags/guess" },
-    { id: 4, name: "Michael Kors",    link: "/women/bags/mk" },
-  ],*/
   perfumes: [
     { id: 1, name: "Dior",   link: "/women/perfumes/dior" },
     { id: 2, name: "Chanel", link: "/women/perfumes/chanel" },
@@ -56,18 +50,97 @@ const MenLinks = {
     { id: 3, name: "Valentino",       link: "/men/clothes/valentino" },
     { id: 4, name: "Armani",          link: "/men/clothes/armani" },
   ],
-/*  bags: [
-    { id: 1, name: "Armani",          link: "/men/bags/armani" },
-    { id: 2, name: "Emporio Armani",  link: "/men/bags/emporio-armani" },
-    { id: 3, name: "Guess",           link: "/men/bags/guess" },
-    { id: 4, name: "Michael Kors",    link: "/men/bags/mk" },
-  ],*/
   perfumes: [
     { id: 1, name: "Dior",   link: "/men/perfumes/dior" },
     { id: 2, name: "Chanel", link: "/men/perfumes/chanel" },
     { id: 3, name: "Armani", link: "/men/perfumes/armani" },
     { id: 4, name: "Oud",    link: "/men/perfumes/oud" },
   ],
+};
+
+// ── Search-to-section & route destinations ─────────────────
+const SEARCH_TARGETS = [
+  // Gender + category combos first so "men clothes" / "women clothes" match specifically
+  { keywords: ["men clothes", "mens clothes", "men clothing", "mens clothing", "men fashion", "men wear"], route: MenLinks.clothes[0].link, sectionId: "clothes" },
+  { keywords: ["women clothes", "womens clothes", "women clothing", "womens clothing", "women fashion", "women wear"], route: WomenLinks.clothes[0].link, sectionId: "clothes" },
+  { keywords: ["men watches", "mens watches", "men watch", "mens watch"], route: MenLinks.watches[0].link, sectionId: "watches" },
+  { keywords: ["women watches", "womens watches", "women watch", "womens watch"], route: WomenLinks.watches[0].link, sectionId: "watches" },
+  { keywords: ["men perfumes", "mens perfumes", "men perfume", "mens perfume", "men fragrance"], route: MenLinks.perfumes[0].link, sectionId: "perfumes" },
+  { keywords: ["women perfumes", "womens perfumes", "women perfume", "womens perfume", "women fragrance"], route: WomenLinks.perfumes[0].link, sectionId: "perfumes" },
+
+  // Brand + gender / category combos
+  ...Object.entries(MenLinks).flatMap(([cat, items]) =>
+    items.map((item) => ({
+      keywords: [
+        `men ${item.name.toLowerCase()}`,
+        `mens ${item.name.toLowerCase()}`,
+        `men ${cat} ${item.name.toLowerCase()}`,
+        `mens ${cat} ${item.name.toLowerCase()}`,
+        item.name.toLowerCase(),
+      ],
+      route: item.link,
+      sectionId: cat,
+    }))
+  ),
+  ...Object.entries(WomenLinks).flatMap(([cat, items]) =>
+    items.map((item) => ({
+      keywords: [
+        `women ${item.name.toLowerCase()}`,
+        `womens ${item.name.toLowerCase()}`,
+        `women ${cat} ${item.name.toLowerCase()}`,
+        `womens ${cat} ${item.name.toLowerCase()}`,
+        item.name.toLowerCase(),
+      ],
+      route: item.link,
+      sectionId: cat,
+    }))
+  ),
+
+  // General categories & pages
+  { keywords: ["home", "hero", "top", "main"], route: "/", sectionId: "hero" },
+  { keywords: ["contact", "message", "support", "email", "phone", "address"], route: "/contact", sectionId: "contact" },
+  { keywords: ["cart", "bag", "checkout", "basket"], route: "/cart", sectionId: "cart" },
+  { keywords: ["watch", "watches", "timepiece", "clock"], route: "/", sectionId: "watches" },
+  { keywords: ["cloth", "clothes", "clothing", "fashion", "wear", "apparel", "shirt", "dress"], route: "/", sectionId: "clothes" },
+  { keywords: ["perfume", "perfumes", "fragrance", "scent", "cologne"], route: "/", sectionId: "perfumes" },
+  { keywords: ["bag", "bags", "handbag", "purse", "tote"], route: "/", sectionId: "bags" },
+  { keywords: ["women", "woman", "ladies", "female"], route: "/", sectionId: "women" },
+  { keywords: ["men", "man", "gentlemen", "male"], route: "/", sectionId: "men" },
+];
+
+const findSearchTarget = (rawQuery, activeRoute = "/") => {
+  const q = rawQuery.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!q) return null;
+
+  for (const target of SEARCH_TARGETS) {
+    if (target.keywords.some((kw) => kw === q)) {
+      return target;
+    }
+  }
+
+  for (const target of SEARCH_TARGETS) {
+    if (target.keywords.some((kw) => kw.includes(q))) {
+      return target;
+    }
+  }
+
+  for (const target of SEARCH_TARGETS) {
+    if (target.keywords.some((kw) => q.includes(kw))) {
+      return target;
+    }
+  }
+
+  const domMatch = Array.from(document.querySelectorAll("[id], [data-section]")).find((el) => {
+    const idVal = (el.id || "").toLowerCase();
+    const secVal = (el.getAttribute("data-section") || "").toLowerCase();
+    return (idVal && idVal.includes(q)) || (secVal && secVal.includes(q));
+  });
+
+  if (domMatch) {
+    return { route: activeRoute, sectionId: domMatch.id, domElement: domMatch };
+  }
+
+  return null;
 };
 
 // ── Main NavBar ────────────────────────────────────────────
@@ -132,10 +205,62 @@ const NavBar = ({ cartCount = 0 }) => {
     navigate("/cart");
   };
 
+  const findSectionElement = (sectionId, domElement) => {
+    if (domElement && document.body.contains(domElement)) return domElement;
+    if (!sectionId) return null;
+    return (
+      document.getElementById(sectionId) ||
+      document.querySelector(`[data-section="${sectionId}"]`) ||
+      document.querySelector(`.${sectionId}-section`) ||
+      document.querySelector(`.section-${sectionId}`)
+    );
+  };
+
+  const scrollToSectionIfPresent = (sectionId, domElement, attemptsLeft = 8) => {
+    const el = findSectionElement(sectionId, domElement);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      return true;
+    }
+    if (attemptsLeft > 0) {
+      setTimeout(() => scrollToSectionIfPresent(sectionId, domElement, attemptsLeft - 1), 120);
+    }
+    return false;
+  };
+
+  const navigateToQueryMatch = (value, { closeDrawer = false, clearInput = false } = {}) => {
+    const trimmed = value.trim();
+    if (!trimmed) return false;
+
+    const match = findSearchTarget(trimmed, currentPath);
+    if (!match) return false;
+
+    if (clearInput) setSearchQuery("");
+    if (closeDrawer) closeMobileMenu();
+
+    if (match.route && match.route !== currentPath) {
+      navigate(match.route, { state: { scrollTo: match.sectionId } });
+      setTimeout(() => {
+        scrollToSectionIfPresent(match.sectionId, match.domElement);
+      }, 120);
+    } else {
+      scrollToSectionIfPresent(match.sectionId, match.domElement);
+    }
+    return true;
+  };
+
+  const handleSearchChange = (e) => {
+    setSearchQuery(e.target.value);
+  };
+
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+
+    const matched = navigateToQueryMatch(trimmed, { closeDrawer: true, clearInput: true });
+    if (!matched) {
+      navigate(`/search?q=${encodeURIComponent(trimmed)}`);
       setSearchQuery("");
       closeMobileMenu();
     }
@@ -144,8 +269,6 @@ const NavBar = ({ cartCount = 0 }) => {
   return (
     <>
       {/* ── Backdrop overlay (mobile) ─────────────────────── */}
-      {/* BUG FIX: Overlay is conditionally rendered so it only exists (and
-          catches pointer events) when the drawer is actually open */}
       {mobileMenuOpen && (
         <div
           className="nb-overlay"
@@ -160,7 +283,6 @@ const NavBar = ({ cartCount = 0 }) => {
 
           {/* LEFT: hamburger (mobile) + desktop links */}
           <div className="nb-left">
-            {/* Hamburger — visible only on mobile/tablet */}
             <button
               type="button"
               onClick={toggleMobileMenu}
@@ -174,7 +296,6 @@ const NavBar = ({ cartCount = 0 }) => {
                 : <IoMdMenu   className="nb-hamburger-icon" aria-hidden="true" />}
             </button>
 
-            {/* Desktop nav links — hidden on mobile/tablet */}
             <div className="nb-desktop-links">
               {MenuLinks.map((data) => (
                 <Link
@@ -220,7 +341,6 @@ const NavBar = ({ cartCount = 0 }) => {
 
           {/* RIGHT: search (desktop only), cart, dark mode */}
           <div className="nb-right">
-            {/* Desktop search — hidden on mobile/tablet */}
             <form
               onSubmit={handleSearchSubmit}
               className="nb-search-form"
@@ -232,7 +352,7 @@ const NavBar = ({ cartCount = 0 }) => {
                   type="search"
                   placeholder="Search..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={handleSearchChange}
                   className="nb-search-input"
                   aria-label="Search products"
                   autoComplete="off"
@@ -271,9 +391,6 @@ const NavBar = ({ cartCount = 0 }) => {
         </div>
 
         {/* ── Mobile drawer ──────────────────────────────── */}
-        {/* BUG FIX: drawer is inside <nav> (which is position:fixed), so
-            position:absolute + top:100% correctly anchors it below the navbar
-            bar across all viewport sizes without an extra fixed wrapper. */}
         <div
           id="mobile-menu"
           className={`nb-drawer ${mobileMenuOpen ? "nb-drawer--open" : ""}`}
@@ -295,7 +412,7 @@ const NavBar = ({ cartCount = 0 }) => {
                   type="search"
                   placeholder="Search products..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={handleSearchChange}
                   className="nb-drawer-search-input"
                   aria-label="Search products"
                   autoComplete="off"
@@ -353,7 +470,6 @@ const NavBar = ({ cartCount = 0 }) => {
             >
               <MobileCategorySection title="Watches"  links={WomenLinks.watches}  onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileWomenOpen} />
               <MobileCategorySection title="Clothes"  links={WomenLinks.clothes}  onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileWomenOpen} />
-              
               <MobileCategorySection title="Perfumes" links={WomenLinks.perfumes} onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileWomenOpen} />
             </div>
           </div>
@@ -381,7 +497,6 @@ const NavBar = ({ cartCount = 0 }) => {
             >
               <MobileCategorySection title="Watches"  links={MenLinks.watches}  onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileMenOpen} />
               <MobileCategorySection title="Clothes"  links={MenLinks.clothes}  onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileMenOpen} />
-              
               <MobileCategorySection title="Perfumes" links={MenLinks.perfumes} onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileMenOpen} />
             </div>
           </div>
@@ -414,7 +529,6 @@ const GenderDropdown = ({ title, links, activePrefix, isDropdownActive, currentP
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
 
-  // Close on outside click/tap
   useEffect(() => {
     const onPointerDown = (e) => {
       if (containerRef.current && !containerRef.current.contains(e.target)) {
@@ -425,7 +539,6 @@ const GenderDropdown = ({ title, links, activePrefix, isDropdownActive, currentP
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, []);
 
-  // Close on Escape key
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key === "Escape") setIsOpen(false);
@@ -464,7 +577,6 @@ const GenderDropdown = ({ title, links, activePrefix, isDropdownActive, currentP
           {[
             { key: "watches",  label: "Watches"  },
             { key: "clothes",  label: "Clothes"  },
-           
             { key: "perfumes", label: "Perfumes" },
           ].map(({ key, label }, i) => (
             <React.Fragment key={key}>
@@ -496,7 +608,6 @@ const GenderDropdown = ({ title, links, activePrefix, isDropdownActive, currentP
 const MobileCategorySection = ({ title, links, onLinkClick, currentPath, parentOpen }) => {
   const [isOpen, setIsOpen] = useState(false);
 
-  // Collapse sub-accordion when parent (Women/Men) closes
   useEffect(() => {
     if (!parentOpen) setIsOpen(false);
   }, [parentOpen]);
