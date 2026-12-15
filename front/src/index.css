@@ -9315,3 +9315,32 @@ iframe {
   border-radius: inherit;
 }
 
+/* =====================================================
+   FULL-SIZE CURVED PERFUME CARD IMAGES
+===================================================== */
+.perf-card__img-wrap {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 1.5rem;
+}
+
+.perf-card__img-inner {
+  width: 100%;
+  height: 100%;
+}
+
+.perfumes .perf-card__img-wrap,
+.perfumes .perf-card__img-inner,
+.perfumes .perf-card__img-wrap img,
+.perfumes img {
+  border-radius: 1.5rem !important;
+}
+
+.perfumes .perf-card__img-wrap img,
+.perfumes img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

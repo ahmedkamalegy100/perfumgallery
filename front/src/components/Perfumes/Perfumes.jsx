@@ -129,19 +129,21 @@ const Perfumes = ({ title = "Perfume Collection", autoplayDelay = 3500, gender =
                   <div className="absolute top-0 left-0 right-0 h-2 bg-linear-to-r from-blue-500 via-indigo-500 to-violet-500 z-30"></div>
 
                   {/* Image Section */}
-                  <div className="relative h-64 sm:h-72 md:h-80 lg:h-96 overflow-hidden bg-linear-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900">
-                    <div className={`absolute inset-0 transition-all duration-700 ${
-                      isActive ? "scale-110 rotate-3" : "scale-100"
-                    }`}>
+                  <div className="perf-card__img-wrap relative w-full h-64 sm:h-72 md:h-80 lg:h-96 rounded-3xl overflow-hidden bg-linear-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900">
+                    <div
+                      className={`perf-card__img-inner w-full h-full -translate-y-1 rounded-3xl overflow-hidden transition-transform duration-700 ${
+                        isActive ? "scale-110 rotate-3" : "scale-100"
+                      }`}
+                    >
                       <img
                         src={perfume.image_front}
                         alt={perfume.name}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover rounded-3xl"
                       />
                     </div>
 
                     {/* Dynamic Overlay */}
-                    <div className={`absolute inset-0 bg-linear-to-br transition-all duration-500 ${
+                    <div className={`absolute inset-0 rounded-3xl bg-linear-to-br transition-all duration-500 ${
                       isActive
                         ? "from-blue-600/40 via-indigo-600/30 to-violet-600/40"
                         : "from-black/20 via-transparent to-black/20"
