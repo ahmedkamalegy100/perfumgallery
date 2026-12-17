@@ -21,7 +21,9 @@ export const useBrandCards = (category, gender, fixed) => {
     known.add(key(brand));
     // Same address format as your product components
     const slug = brand.toLowerCase().trim().replace(/\s+/g, "-");
-    added.push({ id: brand, name: brand, link: `/${gender}/${category}/${slug}` });
+    // useBrands returns lowercase, so take the spelling saved on the product
+    const name = products.find((p) => p.brand?.toLowerCase() === brand.toLowerCase())?.brand || brand;
+    added.push({ id: brand, name, link: `/${gender}/${category}/${slug}` });
   }
 
   return [...fixed, ...added];
