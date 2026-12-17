@@ -4,6 +4,7 @@ import { IoMdSearch, IoMdClose, IoMdMenu } from "react-icons/io";
 import { FaCaretDown, FaCartShopping } from "react-icons/fa6";
 import DarkMode from "./DarkMode";
 import AnimatedLogo from "./AnimatedLogo";
+import { useBrandCards } from "../../hooks/useBrandCards";
 
 // ── Navigation data ────────────────────────────────────────
 const MenuLinks = [
@@ -68,34 +69,6 @@ const SEARCH_TARGETS = [
   { keywords: ["men perfumes", "mens perfumes", "men perfume", "mens perfume", "men fragrance"], route: MenLinks.perfumes[0].link, sectionId: "perfumes" },
   { keywords: ["women perfumes", "womens perfumes", "women perfume", "womens perfume", "women fragrance"], route: WomenLinks.perfumes[0].link, sectionId: "perfumes" },
 
-  // Brand + gender / category combos
-  ...Object.entries(MenLinks).flatMap(([cat, items]) =>
-    items.map((item) => ({
-      keywords: [
-        `men ${item.name.toLowerCase()}`,
-        `mens ${item.name.toLowerCase()}`,
-        `men ${cat} ${item.name.toLowerCase()}`,
-        `mens ${cat} ${item.name.toLowerCase()}`,
-        item.name.toLowerCase(),
-      ],
-      route: item.link,
-      sectionId: cat,
-    }))
-  ),
-  ...Object.entries(WomenLinks).flatMap(([cat, items]) =>
-    items.map((item) => ({
-      keywords: [
-        `women ${item.name.toLowerCase()}`,
-        `womens ${item.name.toLowerCase()}`,
-        `women ${cat} ${item.name.toLowerCase()}`,
-        `womens ${cat} ${item.name.toLowerCase()}`,
-        item.name.toLowerCase(),
-      ],
-      route: item.link,
-      sectionId: cat,
-    }))
-  ),
-
   // General categories & pages
   { keywords: ["home", "hero", "top", "main"], route: "/", sectionId: "hero" },
   { keywords: ["contact", "message", "support", "email", "phone", "address"], route: "/contact", sectionId: "contact" },
@@ -108,23 +81,39 @@ const SEARCH_TARGETS = [
   { keywords: ["men", "man", "gentlemen", "male"], route: "/", sectionId: "men" },
 ];
 
-const findSearchTarget = (rawQuery, activeRoute = "/") => {
+// Search entries for every brand in a menu, including new ones
+const brandTargets = (gender, links) =>
+  Object.entries(links).flatMap(([cat, items]) =>
+    items.map((item) => {
+      const name = item.name.toLowerCase();
+      return {
+        keywords: [
+          `${gender} ${name}`, `${gender}s ${name}`,
+          `${gender} ${cat} ${name}`, `${gender}s ${cat} ${name}`, name,
+        ],
+        route: item.link,
+        sectionId: cat,
+      };
+    })
+  );
+
+const findSearchTarget = (rawQuery, activeRoute = "/", extraTargets = []) => {
   const q = rawQuery.trim().toLowerCase().replace(/\s+/g, " ");
   if (!q) return null;
 
-  for (const target of SEARCH_TARGETS) {
+  for (const target of [...SEARCH_TARGETS, ...extraTargets]) {
     if (target.keywords.some((kw) => kw === q)) {
       return target;
     }
   }
 
-  for (const target of SEARCH_TARGETS) {
+  for (const target of [...SEARCH_TARGETS, ...extraTargets]) {
     if (target.keywords.some((kw) => kw.includes(q))) {
       return target;
     }
   }
 
-  for (const target of SEARCH_TARGETS) {
+  for (const target of [...SEARCH_TARGETS, ...extraTargets]) {
     if (target.keywords.some((kw) => q.includes(kw))) {
       return target;
     }
@@ -148,6 +137,17 @@ const NavBar = ({ cartCount = 0 }) => {
   const location    = useLocation();
   const navigate    = useNavigate();
   const currentPath = location.pathname;
+
+  const women = {
+    watches:  useBrandCards("watches",  "women", WomenLinks.watches),
+    clothes:  useBrandCards("clothes",  "women", WomenLinks.clothes),
+    perfumes: useBrandCards("perfumes", "women", WomenLinks.perfumes),
+  };
+  const men = {
+    watches:  useBrandCards("watches",  "men", MenLinks.watches),
+    clothes:  useBrandCards("clothes",  "men", MenLinks.clothes),
+    perfumes: useBrandCards("perfumes", "men", MenLinks.perfumes),
+  };
 
   const [mobileMenuOpen,  setMobileMenuOpen]  = useState(false);
   const [mobileWomenOpen, setMobileWomenOpen] = useState(false);
@@ -232,7 +232,7 @@ const NavBar = ({ cartCount = 0 }) => {
     const trimmed = value.trim();
     if (!trimmed) return false;
 
-    const match = findSearchTarget(trimmed, currentPath);
+    const match = findSearchTarget(trimmed, currentPath, [...brandTargets("men", men), ...brandTargets("women", women)]);
     if (!match) return false;
 
     if (clearInput) setSearchQuery("");
@@ -310,7 +310,7 @@ const NavBar = ({ cartCount = 0 }) => {
 
               <GenderDropdown
                 title="Women"
-                links={WomenLinks}
+                links={women}
                 activePrefix="/women"
                 isDropdownActive={isDropdownActive}
                 currentPath={currentPath}
@@ -318,7 +318,7 @@ const NavBar = ({ cartCount = 0 }) => {
 
               <GenderDropdown
                 title="Men"
-                links={MenLinks}
+                links={men}
                 activePrefix="/men"
                 isDropdownActive={isDropdownActive}
                 currentPath={currentPath}
@@ -468,9 +468,9 @@ const NavBar = ({ cartCount = 0 }) => {
               id="mobile-women-menu"
               className={`nb-drawer-sub ${mobileWomenOpen ? "nb-drawer-sub--open" : ""}`}
             >
-              <MobileCategorySection title="Watches"  links={WomenLinks.watches}  onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileWomenOpen} />
-              <MobileCategorySection title="Clothes"  links={WomenLinks.clothes}  onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileWomenOpen} />
-              <MobileCategorySection title="Perfumes" links={WomenLinks.perfumes} onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileWomenOpen} />
+              <MobileCategorySection title="Watches"  links={women.watches}  onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileWomenOpen} />
+              <MobileCategorySection title="Clothes"  links={women.clothes}  onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileWomenOpen} />
+              <MobileCategorySection title="Perfumes" links={women.perfumes} onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileWomenOpen} />
             </div>
           </div>
 
@@ -495,9 +495,9 @@ const NavBar = ({ cartCount = 0 }) => {
               id="mobile-men-menu"
               className={`nb-drawer-sub ${mobileMenOpen ? "nb-drawer-sub--open" : ""}`}
             >
-              <MobileCategorySection title="Watches"  links={MenLinks.watches}  onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileMenOpen} />
-              <MobileCategorySection title="Clothes"  links={MenLinks.clothes}  onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileMenOpen} />
-              <MobileCategorySection title="Perfumes" links={MenLinks.perfumes} onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileMenOpen} />
+              <MobileCategorySection title="Watches"  links={men.watches}  onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileMenOpen} />
+              <MobileCategorySection title="Clothes"  links={men.clothes}  onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileMenOpen} />
+              <MobileCategorySection title="Perfumes" links={men.perfumes} onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileMenOpen} />
             </div>
           </div>
 
