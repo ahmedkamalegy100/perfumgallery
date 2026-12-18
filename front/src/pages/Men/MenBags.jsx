@@ -1,15 +1,20 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import { useBrandCards } from "../../hooks/useBrandCards";
+
+// Brands that always show. New ones are added from your products.
+
+const FIXED_BRANDS = [
+  { name: "Armani",         link: "/men/bags/armani" },
+  { name: "Emporio Armani", link: "/men/bags/emporio-armani" },
+  { name: "Guess",          link: "/men/bags/guess" },
+  { name: "Michael Kors",   link: "/men/bags/mk" },
+];
 
 const MenBags = () => {
   const navigate = useNavigate();
 
-  const bagBrands = [
-    { name: "Armani",         link: "/men/bags/armani" },
-    { name: "Emporio Armani", link: "/men/bags/emporio-armani" },
-    { name: "Guess",          link: "/men/bags/guess" },
-    { name: "Michael Kors",   link: "/men/bags/mk" },
-  ];
+  const bagBrands = useBrandCards("bags", "men", FIXED_BRANDS);
 
   return (
     <div className="min-h-screen bg-blue-50 dark:bg-gray-900">
@@ -22,7 +27,7 @@ const MenBags = () => {
           {bagBrands.map((brand) => (
             <div key={brand.link} onClick={() => navigate(brand.link)}
               className="group relative bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden cursor-pointer transform hover:scale-105">
-              <div className="aspect-square bg-gradient-to-br from-blue-100 to-blue-50 dark:from-gray-700 dark:to-gray-800 flex items-center justify-center p-8">
+              <div className="aspect-square bg-linear-to-br from-blue-100 to-blue-50 dark:from-gray-700 dark:to-gray-800 flex items-center justify-center p-8">
                 <div className="text-center">
                   <h3 className="text-3xl font-bold text-gray-800 dark:text-white mb-2">{brand.name}</h3>
                   <p className="text-blue-600 dark:text-blue-400 font-semibold">View Collection →</p>

@@ -28,6 +28,12 @@ const WomenLinks = {
     { id: 3, name: "Valentino",       link: "/women/clothes/valentino" },
     { id: 4, name: "Armani",          link: "/women/clothes/armani" },
   ],
+  bags: [
+    { id: 1, name: "Armani",         link: "/women/bags/armani" },
+    { id: 2, name: "Emporio Armani", link: "/women/bags/emporio-armani" },
+    { id: 3, name: "Guess",          link: "/women/bags/guess" },
+    { id: 4, name: "Michael Kors",   link: "/women/bags/mk" },
+  ],
   perfumes: [
     { id: 1, name: "Dior",   link: "/women/perfumes/dior" },
     { id: 2, name: "Chanel", link: "/women/perfumes/chanel" },
@@ -51,6 +57,12 @@ const MenLinks = {
     { id: 3, name: "Valentino",       link: "/men/clothes/valentino" },
     { id: 4, name: "Armani",          link: "/men/clothes/armani" },
   ],
+  bags: [
+    { id: 1, name: "Armani",         link: "/men/bags/armani" },
+    { id: 2, name: "Emporio Armani", link: "/men/bags/emporio-armani" },
+    { id: 3, name: "Guess",          link: "/men/bags/guess" },
+    { id: 4, name: "Michael Kors",   link: "/men/bags/mk" },
+  ],
   perfumes: [
     { id: 1, name: "Dior",   link: "/men/perfumes/dior" },
     { id: 2, name: "Chanel", link: "/men/perfumes/chanel" },
@@ -64,6 +76,8 @@ const SEARCH_TARGETS = [
   // Gender + category combos first so "men clothes" / "women clothes" match specifically
   { keywords: ["men clothes", "mens clothes", "men clothing", "mens clothing", "men fashion", "men wear"], route: MenLinks.clothes[0].link, sectionId: "clothes" },
   { keywords: ["women clothes", "womens clothes", "women clothing", "womens clothing", "women fashion", "women wear"], route: WomenLinks.clothes[0].link, sectionId: "clothes" },
+  { keywords: ["men bags", "mens bags", "men bag", "mens bag"], route: "/men", sectionId: "bags" },
+  { keywords: ["women bags", "womens bags", "women bag", "womens bag", "handbags"], route: "/women", sectionId: "bags" },
   { keywords: ["men watches", "mens watches", "men watch", "mens watch"], route: MenLinks.watches[0].link, sectionId: "watches" },
   { keywords: ["women watches", "womens watches", "women watch", "womens watch"], route: WomenLinks.watches[0].link, sectionId: "watches" },
   { keywords: ["men perfumes", "mens perfumes", "men perfume", "mens perfume", "men fragrance"], route: MenLinks.perfumes[0].link, sectionId: "perfumes" },
@@ -72,7 +86,7 @@ const SEARCH_TARGETS = [
   // General categories & pages
   { keywords: ["home", "hero", "top", "main"], route: "/", sectionId: "hero" },
   { keywords: ["contact", "message", "support", "email", "phone", "address"], route: "/contact", sectionId: "contact" },
-  { keywords: ["cart", "bag", "checkout", "basket"], route: "/cart", sectionId: "cart" },
+  { keywords: ["cart", "checkout", "basket"], route: "/cart", sectionId: "cart" },
   { keywords: ["watch", "watches", "timepiece", "clock"], route: "/", sectionId: "watches" },
   { keywords: ["cloth", "clothes", "clothing", "fashion", "wear", "apparel", "shirt", "dress"], route: "/", sectionId: "clothes" },
   { keywords: ["perfume", "perfumes", "fragrance", "scent", "cologne"], route: "/", sectionId: "perfumes" },
@@ -141,11 +155,13 @@ const NavBar = ({ cartCount = 0 }) => {
   const women = {
     watches:  useBrandCards("watches",  "women", WomenLinks.watches),
     clothes:  useBrandCards("clothes",  "women", WomenLinks.clothes),
+    bags:     useBrandCards("bags",     "women", WomenLinks.bags),
     perfumes: useBrandCards("perfumes", "women", WomenLinks.perfumes),
   };
   const men = {
     watches:  useBrandCards("watches",  "men", MenLinks.watches),
     clothes:  useBrandCards("clothes",  "men", MenLinks.clothes),
+    bags:     useBrandCards("bags",     "men", MenLinks.bags),
     perfumes: useBrandCards("perfumes", "men", MenLinks.perfumes),
   };
 
@@ -470,6 +486,7 @@ const NavBar = ({ cartCount = 0 }) => {
             >
               <MobileCategorySection title="Watches"  links={women.watches}  onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileWomenOpen} />
               <MobileCategorySection title="Clothes"  links={women.clothes}  onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileWomenOpen} />
+              {women.bags.length > 0 && <MobileCategorySection title="Bags"     links={women.bags}     onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileWomenOpen} />}
               <MobileCategorySection title="Perfumes" links={women.perfumes} onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileWomenOpen} />
             </div>
           </div>
@@ -497,6 +514,7 @@ const NavBar = ({ cartCount = 0 }) => {
             >
               <MobileCategorySection title="Watches"  links={men.watches}  onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileMenOpen} />
               <MobileCategorySection title="Clothes"  links={men.clothes}  onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileMenOpen} />
+              {men.bags.length > 0 && <MobileCategorySection title="Bags"     links={men.bags}     onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileMenOpen} />}
               <MobileCategorySection title="Perfumes" links={men.perfumes} onLinkClick={closeMobileMenu} currentPath={currentPath} parentOpen={mobileMenOpen} />
             </div>
           </div>
@@ -577,8 +595,9 @@ const GenderDropdown = ({ title, links, activePrefix, isDropdownActive, currentP
           {[
             { key: "watches",  label: "Watches"  },
             { key: "clothes",  label: "Clothes"  },
+            { key: "bags",     label: "Bags"     },
             { key: "perfumes", label: "Perfumes" },
-          ].map(({ key, label }, i) => (
+          ].filter(({ key }) => links[key]?.length > 0).map(({ key, label }, i) => (
             <React.Fragment key={key}>
               {i > 0 && <div className="nb-dropdown-divider" role="separator" />}
               <div className="nb-dropdown-group">

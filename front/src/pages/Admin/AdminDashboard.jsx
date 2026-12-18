@@ -20,6 +20,7 @@ import {
   getNotifyRequests,
   deleteNotifyRequest,
 } from "../../services/api";
+import ProductPhotosModal from "./ProductPhotosModal";
 
 const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState("overview");
@@ -34,6 +35,8 @@ const AdminDashboard = () => {
   const [viewModalProduct, setViewModalProduct] = useState(null);
   const [editModalProduct, setEditModalProduct] = useState(null);
   const [whatsappQueue, setWhatsappQueue] = useState(null); // { product, links: [{customer, phone, link}] }
+  
+  const [photosModalProduct, setPhotosModalProduct] = useState(null);
   
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -215,7 +218,7 @@ const AdminDashboard = () => {
     { id: "analytics", label: "Analytics" },
   ];
 
-  if (loading) {
+  if (loading && !photosModalProduct) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center px-4">
         <div className="text-center">
@@ -316,6 +319,7 @@ const AdminDashboard = () => {
             {activeTab === "overview" && <OverviewTab stats={stats} allProducts={allProducts} />}
             {activeTab === "products" && (
               <ProductsTab
+                handleManagePhotos={setPhotosModalProduct}
                 products={filteredProducts}
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
@@ -352,6 +356,15 @@ const AdminDashboard = () => {
           setProduct={setEditModalProduct}
           onSave={handleSaveEdit}
           onClose={() => setEditModalProduct(null)}
+        />
+      )}
+
+      {/* PHOTOS MODAL */}
+      {photosModalProduct && (
+        <ProductPhotosModal
+          product={photosModalProduct}
+          onClose={() => setPhotosModalProduct(null)}
+          onSaved={fetchAllProducts}
         />
       )}
 
@@ -1072,7 +1085,7 @@ const OverviewTab = ({ stats, allProducts }) => {
 const ProductsTab = ({ 
   products, searchQuery, setSearchQuery, filterGender, setFilterGender, 
   filterCategory, setFilterCategory, handleViewProduct, handleEditProduct, 
-  handleDeleteProduct, handleRestockProduct 
+  handleDeleteProduct, handleRestockProduct, handleManagePhotos 
 }) => (
   <div className="space-y-4 sm:space-y-6">
     {/* Search & Filters */}
@@ -1140,6 +1153,10 @@ const ProductsTab = ({
               className="flex-1 flex items-center justify-center gap-1 py-1.5 text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-lg text-xs font-medium transition-colors">
               <FaEdit /> Edit
             </button>
+            <button onClick={() => handleManagePhotos(p)}
+              className="flex-1 flex items-center justify-center gap-1 py-1.5 text-orange-600 hover:bg-orange-50 rounded-lg text-xs font-medium transition-colors">
+              <FaImage /> Photos
+            </button>
             <button onClick={() => handleRestockProduct(p)}
               className="flex-1 flex items-center justify-center gap-1 py-1.5 text-purple-600 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-lg text-xs font-medium transition-colors">
               <FaBell /> Restock
@@ -1194,6 +1211,7 @@ const ProductsTab = ({
                 <div className="flex gap-1 lg:gap-2">
                   <button onClick={() => handleViewProduct(p)} className="p-1.5 lg:p-2 text-blue-600 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded transition-colors" title="View"><FaEye className="text-xs lg:text-sm" /></button>
                   <button onClick={() => handleEditProduct(p)} className="p-1.5 lg:p-2 text-green-600 hover:bg-green-100 dark:hover:bg-green-900/30 rounded transition-colors" title="Edit"><FaEdit className="text-xs lg:text-sm" /></button>
+                  <button onClick={() => handleManagePhotos(p)} className="p-1.5 lg:p-2 text-orange-600 hover:bg-orange-100 dark:hover:bg-orange-900/30 rounded transition-colors" title="Photos"><FaImage className="text-xs lg:text-sm" /></button>
                   <button onClick={() => handleRestockProduct(p)} className="p-1.5 lg:p-2 text-purple-600 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/40 rounded transition-colors" title="Restock"><FaBell className="animate-pulse text-xs lg:text-sm" /></button>
                   <button onClick={() => handleDeleteProduct(p)} className="p-1.5 lg:p-2 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 rounded transition-colors" title="Delete"><FaTrash className="text-xs lg:text-sm" /></button>
                 </div>

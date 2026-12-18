@@ -8,7 +8,7 @@ import CategoryWomen from "./components/Category/Categorywomen";
 import CategoryMen from "./components/Category/Categorymen";
 import Watches from "./components/Watches/Watches.jsx";
 import Clothes from "./components/Clothes/Clothes.jsx";
-//import Bags from "./components/Bags/Bags.jsx";
+import Bags from "./components/Bags/Bags.jsx";
 import Perfumes from "./components/Perfumes/Perfumes.jsx";
 import Footer from "./components/Footer/Footer.jsx";
 import Popup from "./components/Popup/Popup.jsx";
@@ -20,7 +20,7 @@ import "aos/dist/aos.css";
 import Orders from "./pages/Orders/Orders.jsx";
 import WatchesBrand from "./pages/Watches/WatchesBrand.jsx";
 import ClothesBrand from "./pages/Clothes/ClothesBrand.jsx";
-//import BagsBrand from "./pages/Bags/BagsBrand.jsx";
+import BagsBrand from "./pages/Bags/BagsBrand.jsx";
 import PerfumeBrand from "./pages/Perfumes/PerfumesBrand.jsx";
 import ProductPage from "./pages/Product/ProductPages.jsx";
 
@@ -33,13 +33,13 @@ import AdminLogin from "./pages/Admin/AdminLogin.jsx";
 
 // Category Landing Pages - Women
 import WomenWatches from "./pages/Women/WomenWatches.jsx";
-//import WomenBags from "./pages/Women/WomenBags.jsx";
+import WomenBags from "./pages/Women/WomenBags.jsx";
 import WomenClothes from "./pages/Women/WomenClothes.jsx";
 import WomenPerfumes from "./pages/Women/WomenPerfumes.jsx";
 
 // Category Landing Pages - Men
 import MenWatches from "./pages/Men/MenWatches.jsx";
-//import MenBags from "./pages/Men/MenBags.jsx";
+import MenBags from "./pages/Men/MenBags.jsx";
 import MenClothes from "./pages/Men/MenClothes.jsx";
 import MenPerfumes from "./pages/Men/MenPerfumes.jsx";
 
@@ -91,11 +91,11 @@ function AppContent() {
                     title="Brand Clothes Collection"
                     gender="women"
                     autoplayDelay={3500}
-                /*   />
-                 <Bags
+                  />
+                  <Bags
                     title="Luxury Bags Collection"
                     gender="women"
-                    autoplayDelay={3500}*/
+                    autoplayDelay={3500}
                   />
                   <Perfumes
                     title="Luxury Perfumes Collection"
@@ -116,11 +116,11 @@ function AppContent() {
                     title="Men's Clothes Collection"
                     gender="men"
                     autoplayDelay={3500}
-                /*  />
+                  />
                   <Bags
                     title="Men's Bags Collection"
                     gender="men"
-                    autoplayDelay={3500}*/
+                    autoplayDelay={3500}
                   />
                   <Perfumes
                     title="Men's Perfumes Collection"
@@ -142,17 +142,20 @@ function AppContent() {
           <Route path="/women/watches"  element={<div className="page-top-offset"><WomenWatches /></div>} />
           
           <Route path="/women/clothes"  element={<div className="page-top-offset"><WomenClothes /></div>} />
+          <Route path="/women/bags"     element={<div className="page-top-offset"><WomenBags /></div>} />
           <Route path="/women/perfumes" element={<div className="page-top-offset"><WomenPerfumes /></div>} />
 
           {/* CATEGORY LANDING PAGES - MEN */}
           <Route path="/men/watches"    element={<div className="page-top-offset"><MenWatches /></div>} />
           
           <Route path="/men/clothes"    element={<div className="page-top-offset"><MenClothes /></div>} />
+          <Route path="/men/bags"       element={<div className="page-top-offset"><MenBags /></div>} />
           <Route path="/men/perfumes"   element={<div className="page-top-offset"><MenPerfumes /></div>} />
 
           {/* BRAND PAGES - OLD ROUTES (backward compatibility) */}
           <Route path="/watches/:brand"  element={<div className="page-top-offset"><WatchesBrand /></div>} />
           <Route path="/clothes/:brand"  element={<div className="page-top-offset"><ClothesBrand /></div>} />
+          <Route path="/bags/:brand"     element={<div className="page-top-offset"><BagsBrand /></div>} />
           
           <Route path="/perfumes/:brand" element={<div className="page-top-offset"><PerfumeBrand /></div>} />
 
@@ -177,6 +180,7 @@ function AppContent() {
           {/* BRAND PAGES - NEW GENDER-BASED ROUTES */}
           <Route path="/:gender/watches/:brand"  element={<div className="page-top-offset"><WatchesBrand /></div>} />
           <Route path="/:gender/clothes/:brand"  element={<div className="page-top-offset"><ClothesBrand /></div>} />
+          <Route path="/:gender/bags/:brand"     element={<div className="page-top-offset"><BagsBrand /></div>} />
           
           <Route path="/:gender/perfumes/:brand" element={<div className="page-top-offset"><PerfumeBrand /></div>} />
 

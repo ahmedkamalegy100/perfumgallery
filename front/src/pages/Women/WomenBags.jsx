@@ -1,15 +1,20 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import { useBrandCards } from "../../hooks/useBrandCards";
+
+// Brands that always show. New ones are added from your products.
+
+const FIXED_BRANDS = [
+  { name: "Armani",         link: "/women/bags/armani" },
+  { name: "Emporio Armani", link: "/women/bags/emporio-armani" },
+  { name: "Guess",          link: "/women/bags/guess" },
+  { name: "Michael Kors",   link: "/women/bags/mk" },
+];
 
 const WomenBags = () => {
   const navigate = useNavigate();
 
-  const bagBrands = [
-    { name: "Armani",         link: "/women/bags/armani" },
-    { name: "Emporio Armani", link: "/women/bags/emporio-armani" },
-    { name: "Guess",          link: "/women/bags/guess" },
-    { name: "Michael Kors",   link: "/women/bags/mk" },
-  ];
+  const bagBrands = useBrandCards("bags", "women", FIXED_BRANDS);
 
   return (
     <div className="min-h-screen bg-pink-50 dark:bg-gray-900">
